@@ -1,18 +1,39 @@
-﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http
 
 @{
     ViewData["Title"] = "Inicio";
+
     var nombre = Context.Session.GetString("Nombre") ?? "Usuario";
-    var esAdministrador = Context.Session.GetInt32("IdRol") == 1;
+
+    var idRol = Context.Session.GetInt32("IdRol");
+
+    var esAdministrador = idRol == 1;
+    var esPaciente = idRol == 2;
+    var esMedico = idRol == 3;
 }
 
-<div class="welcome-banner">
-    <h2>Bienvenido, @nombre</h2>
-    <span class="welcome-badge">Clínica</span>
-</div>
+@* Portada audiovisual: mantiene intactos los módulos y permisos existentes. *@
+<section class="sigeva-hero" aria-labelledby="sigeva-hero-title">
+    <video class="sigeva-hero-video" autoplay muted loop playsinline preload="metadata" poster="~/media/portada-sigeva.jpg" aria-hidden="true">
+        <source src="~/media/portada-sigeva.mp4" type="video/mp4" />
+    </video>
+    <div class="sigeva-hero-shade" aria-hidden="true"></div>
+    <div class="sigeva-hero-content">
+        <span class="sigeva-hero-eyebrow"><i class="bi bi-heart-pulse" aria-hidden="true"></i> CLÍNICA EVA · SIGEVA</span>
+        <h1 id="sigeva-hero-title">Bienvenido, @nombre</h1>
+        <p>Tu espacio para una atención más conectada, humana y eficiente.</p>
+        <a class="sigeva-hero-link" href="#modulos-sigeva">Explorar mis módulos <i class="bi bi-arrow-down-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="sigeva-hero-bottom" aria-hidden="true"><span>GESTIÓN CLÍNICA INTEGRAL</span><span>01 / SIGEVA</span></div>
+</section>
+<section class="sigeva-dashboard-intro" id="modulos-sigeva" aria-label="Accesos principales">
+  <div><span class="intro-eyebrow">PANEL DE TRABAJO</span><h2>Tu espacio de gestión</h2><p>Accedé a las herramientas de Clínica EVA desde un solo lugar.</p></div>
+  <span class="intro-pill"><i class="bi bi-shield-check"></i> Acceso según tu perfil</span>
+</section>
 
-<div class="row g-3">
+<div class="row g-4 sigeva-modules-grid">
 
+    @* MÓDULO DE USUARIOS - ADMINISTRADOR *@
     @if (esAdministrador)
     {
         <div class="col-md-6 col-xl-3">
@@ -20,7 +41,10 @@
                 <div class="icon-wrap">
                     <i class="bi bi-people"></i>
                 </div>
+
                 <h5>Usuarios</h5>
+                <p class="module-description">Administrá cuentas, perfiles y accesos del personal.</p>
+
                 <a asp-controller="Usuario"
                    asp-action="Index"
                    class="btn btn-sm btn-sg">
@@ -30,61 +54,110 @@
         </div>
     }
 
-    <div class="col-md-6 col-xl-3">
-        <div class="module-card">
-            <div class="icon-wrap">
-                <i class="bi bi-person-vcard"></i>
-            </div>
-            <h5>Pacientes</h5>
-            <a asp-controller="Paciente"
-               asp-action="Index"
-               class="btn btn-sm btn-sg">
-                Abrir
-            </a>
-        </div>
-    </div>
+    @* MÓDULO DE PACIENTES - ADMINISTRADOR Y MÉDICO *@
+    @if (esAdministrador || esMedico)
+    {
+        <div class="col-md-6 col-xl-3">
+            <div class="module-card">
+                <div class="icon-wrap">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
 
-    <div class="col-md-6 col-xl-3">
-        <div class="module-card">
-            <div class="icon-wrap">
-                <i class="bi bi-calendar2-week"></i>
-            </div>
-            <h5>Citas médicas</h5>
-            <a asp-controller="Cita"
-               asp-action="Index"
-               class="btn btn-sm btn-sg">
-                Abrir
-            </a>
-        </div>
-    </div>
+                <h5>Pacientes</h5>
+                <p class="module-description">Consultá expedientes y gestioná información clínica.</p>
 
-    <div class="col-md-6 col-xl-3">
-        <div class="module-card">
-            <div class="icon-wrap">
-                <i class="bi bi-hdd-rack"></i>
+                <a asp-controller="Paciente"
+                   asp-action="Index"
+                   class="btn btn-sm btn-sg">
+                    Abrir
+                </a>
             </div>
-            <h5>Equipos</h5>
-            <a asp-controller="Equipo"
-               asp-action="Index"
-               class="btn btn-sm btn-sg">
-                Abrir
-            </a>
         </div>
-    </div>
+    }
 
-    @* HU-CAT-002 - Catálogo de servicios médicos *@
-    <div class="col-md-6 col-xl-3">
-        <div class="module-card">
-            <div class="icon-wrap">
-                <i class="bi bi-heart-pulse"></i>
+    @* HU-CIT-001 - SOLICITUD DE CITA POR PACIENTE *@
+    @if (esPaciente)
+    {
+        <div class="col-md-6 col-xl-3">
+            <div class="module-card">
+                <div class="icon-wrap">
+                    <i class="bi bi-calendar-plus"></i>
+                </div>
+
+                <h5>Solicitar cita médica</h5>
+                <p class="module-description">Seleccioná una fecha para solicitar atención.</p>
+
+                <a asp-controller="Cita"
+                   asp-action="SolicitarCita"
+                   class="btn btn-sm btn-sg">
+                    Solicitar cita
+                </a>
             </div>
-            <h5>Servicios médicos</h5>
-            <a asp-controller="ServicioMedico"
-               asp-action="Index"
-               class="btn btn-sm btn-sg">
-                Abrir
-            </a>
         </div>
-    </div>
+    }
+
+    @* MÓDULO DE CITAS MÉDICAS - ADMINISTRADOR Y MÉDICO *@
+    @if (esAdministrador || esMedico)
+    {
+        <div class="col-md-6 col-xl-3">
+            <div class="module-card">
+                <div class="icon-wrap">
+                    <i class="bi bi-calendar2-week"></i>
+                </div>
+
+                <h5>Citas médicas</h5>
+                <p class="module-description">Organizá y consultá la agenda de atención.</p>
+
+                <a asp-controller="Cita"
+                   asp-action="Index"
+                   class="btn btn-sm btn-sg">
+                    Abrir
+                </a>
+            </div>
+        </div>
+    }
+
+    @* HU-CAT-002 - CATÁLOGO DE SERVICIOS MÉDICOS *@
+    @* DISPONIBLE PARA ADMINISTRADOR, PACIENTE Y MÉDICO *@
+    @if (esAdministrador || esPaciente || esMedico)
+    {
+        <div class="col-md-6 col-xl-3">
+            <div class="module-card">
+                <div class="icon-wrap">
+                    <i class="bi bi-heart-pulse"></i>
+                </div>
+
+                <h5>Servicios médicos</h5>
+                <p class="module-description">Explorá el catálogo de servicios de la clínica.</p>
+
+                <a asp-controller="ServicioMedico"
+                   asp-action="Index"
+                   class="btn btn-sm btn-sg">
+                    Abrir
+                </a>
+            </div>
+        </div>
+    }
+
+    @* MÓDULO DE EQUIPOS - ADMINISTRADOR Y MÉDICO *@
+    @if (esAdministrador || esMedico)
+    {
+        <div class="col-md-6 col-xl-3">
+            <div class="module-card">
+                <div class="icon-wrap">
+                    <i class="bi bi-hdd-rack"></i>
+                </div>
+
+                <h5>Equipos</h5>
+                <p class="module-description">Revisá equipos y recursos médicos disponibles.</p>
+
+                <a asp-controller="Equipo"
+                   asp-action="Index"
+                   class="btn btn-sm btn-sg">
+                    Abrir
+                </a>
+            </div>
+        </div>
+    }
 
 </div>

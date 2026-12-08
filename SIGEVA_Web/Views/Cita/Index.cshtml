@@ -5,6 +5,7 @@
     ViewData["Title"] = "Citas médicas";
 
     var esAdministrador = Context.Session.GetInt32("IdRol") == 1;
+    var esPaciente = Context.Session.GetInt32("IdRol") == 2;
     var esMedico = Context.Session.GetInt32("IdRol") == 3;
 
     var pacientes = ViewBag.Pacientes as List<PacienteModel> ?? new();
@@ -38,6 +39,7 @@
     </div>
 }
 
+
 @* BOTONES SUPERIORES *@
 
 <div class="d-flex justify-content-end mb-3 gap-2 flex-wrap">
@@ -50,10 +52,23 @@
         </a>
     }
 
-    <a asp-action="Calendario" class="btn btn-sg-outline">
-        <i class="bi bi-calendar3 me-1"></i>
-        Calendario
-    </a>
+    @if (esAdministrador || esMedico)
+    {
+        <a asp-action="Calendario" class="btn btn-sg-outline">
+            <i class="bi bi-calendar3 me-1"></i>
+            Calendario
+        </a>
+    }
+
+    @if (esPaciente)
+    {
+        <a asp-controller="Cita"
+           asp-action="SolicitarCita"
+           class="btn btn-sg">
+            <i class="bi bi-calendar-plus me-1"></i>
+            Solicitar cita médica
+        </a>
+    }
 
     @if (esAdministrador)
     {
@@ -64,7 +79,9 @@
             Programar cita médica
         </a>
     }
+
 </div>
+
 
 @* HU-CIT-003 - FILTROS *@
 
@@ -199,6 +216,19 @@
                     <tbody>
                         @foreach (var item in Model)
                         {
+                            var estadoCita = string.IsNullOrWhiteSpace(item.EstadoCita)
+                                ? "Sin estado"
+                                : item.EstadoCita.Trim();
+
+                            var claseEstado = estadoCita switch
+                            {
+                                "Programada" => "bg-primary text-white",
+                                "Confirmada" => "bg-success text-white",
+                                "Cancelada" => "bg-danger text-white",
+                                "Completada" => "bg-secondary text-white",
+                                _ => "bg-light text-dark border"
+                            };
+
                             <tr>
                                 <td class="ps-3">
                                     @item.FechaHora.ToString("dd/MM/yyyy HH:mm")
@@ -209,8 +239,8 @@
                                 <td>@item.NombreMedico</td>
 
                                 <td>
-                                    <span class="badge text-bg-light border">
-                                        @item.EstadoCita
+                                    <span class="badge @claseEstado">
+                                        @estadoCita
                                     </span>
                                 </td>
 
@@ -224,7 +254,7 @@
                                             Editar
                                         </a>
 
-                                        @if (item.EstadoCita == "Programada")
+                                        @if (estadoCita == "Programada")
                                         {
                                             <form asp-controller="Cita"
                                                   asp-action="CambiarEstado"
@@ -248,8 +278,8 @@
                                             </form>
                                         }
 
-                                        @if (item.EstadoCita == "Programada" ||
-                                             item.EstadoCita == "Confirmada")
+                                        @if (estadoCita == "Programada" ||
+                                             estadoCita == "Confirmada")
                                         {
                                             <form asp-controller="Cita"
                                                   asp-action="CambiarEstado"

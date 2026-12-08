@@ -1,16 +1,35 @@
-﻿@{
+@using Microsoft.AspNetCore.Http
+
+@{
     var nombre = Context.Session.GetString("Nombre") ?? "Usuario";
     var correo = Context.Session.GetString("Correo") ?? "";
-    var inicial = string.IsNullOrWhiteSpace(nombre) ? "U" : nombre.Trim()[0].ToString().ToUpper();
+    var inicial = string.IsNullOrWhiteSpace(nombre)
+        ? "U"
+        : nombre.Trim()[0].ToString().ToUpper();
+
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+
+    var idRol = Context.Session.GetInt32("IdRol");
+    var idUsuario = Context.Session.GetInt32("IdUsuario");
+
+    var esAdministrador = idRol == 1;
+    var esAdministradorPrincipal = idUsuario == 1 && idRol == 1;
+
+    var esPaciente = idRol == 2;
+    var esMedico = idRol == 3;
+
 }
 
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
     <title>@ViewData["Title"] - SIGEVA</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700&display=swap"
@@ -31,18 +50,23 @@
 
     <div class="app-shell">
 
+        <!-- MENÚ LATERAL -->
         <aside class="sidebar">
 
+            <!-- LOGOTIPO -->
             <div class="sidebar-brand">
+
                 <span class="brand-mark">
                     <i class="bi bi-heart-pulse-fill"></i>
                 </span>
 
                 <p class="brand-title">SIGEVA</p>
+
             </div>
 
             <ul class="sidebar-nav">
 
+                <!-- GENERAL -->
                 <li class="nav-section">General</li>
 
                 <li>
@@ -56,7 +80,7 @@
                     </a>
                 </li>
 
-
+                <!-- SEGURIDAD -->
                 <li class="nav-section">Seguridad</li>
 
                 <li>
@@ -70,20 +94,82 @@
                     </a>
                 </li>
 
+                @if (esAdministrador)
+                {
+                    <li>
+                        <a class="@(controller == "RolesPermisos" ? "active" : "")"
+                           asp-controller="RolesPermisos"
+                           asp-action="Index">
+
+                            <i class="bi bi-person-gear"></i>
+                            <span>Roles y permisos</span>
+
+                        </a>
+                    </li>
+                }
+
+                @* Auditoría: acceso visual exclusivo del administrador principal *@
+                @if (esAdministradorPrincipal)
+                {
+                    <li>
+                        <a class="@(controller == "Auditoria" ? "active" : "")" asp-controller="Auditoria" asp-action="Index">
+                            <i class="bi bi-journal-text"></i><span>Auditoría del sistema</span>
+                        </a>
+                    </li>
+                }
                 <li>
                     <a class="@(controller == "Seguridad" && action == "CambiarContrasena" ? "active" : "")"
-                       asp-controller="Seguridad"
-                       asp-action="CambiarContrasena">
-
-                        <i class="bi bi-shield-lock"></i>
-                        <span>Cambiar contraseña</span>
-
+                       asp-controller="Seguridad" asp-action="CambiarContrasena">
+                        <i class="bi bi-shield-lock"></i><span>Cambiar contraseña</span>
                     </a>
                 </li>
 
+                @if (esAdministrador)
+                {
+                    <li><a class="@(controller == "Categorias" ? "active" : "")" asp-controller="Categorias" asp-action="Index"><i class="bi bi-tags"></i><span>Categorías de tratamientos</span></a></li>
+                }
 
+                @if (esAdministrador)
+                {
+                    <li><a class="@(controller == "HorarioAtencion" ? "active" : "")" asp-controller="HorarioAtencion" asp-action="Index"><i class="bi bi-clock-history"></i><span>Horarios de atención</span></a></li>
+                }
+
+                @if (esAdministrador)
+                {
+                    <li><a class="@(controller == "ReporteVentas" ? "active" : "")" asp-controller="ReporteVentas" asp-action="Index"><i class="bi bi-bar-chart-line"></i><span>Reporte de ventas</span></a></li>
+                }
+
+                @if (esAdministrador)
+                {
+                    <li><a class="@(controller == "Promocion" ? "active" : "")" asp-controller="Promocion" asp-action="Index"><i class="bi bi-percent"></i><span>Promociones</span></a></li>
+                }
+
+                @if (esAdministrador)
+                {
+                    <li><a asp-controller="Sprint4" asp-action="Dashboard"><i class="bi bi-bar-chart"></i><span>Dashboard general</span></a></li>
+                    <li><a asp-controller="Sprint4" asp-action="Zonas"><i class="bi bi-truck"></i><span>Zonas de entrega</span></a></li>
+                }
+                @if (esAdministrador)
+                {
+                    <li>
+                        <a class="@(controller == "Pagos" ? "active" : "")"
+                           asp-controller="Pagos"
+                           asp-action="Index">
+                            <i class="bi bi-credit-card"></i>
+                            <span>Pagos electrónicos</span>
+                        </a>
+                    </li>
+                }
+                <li><a asp-controller="Sprint4" asp-action="Cotizar"><i class="bi bi-geo-alt"></i><span>Cotizar entrega</span></a></li>
+                <!-- CLÍNICA -->
                 <li class="nav-section">Clínica</li>
 
+                @if (esAdministrador || esMedico)
+                {
+                    <li><a class="@(controller == "Tratamiento" ? "active" : "")" asp-controller="Tratamiento" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i><span>Tratamientos clínicos</span></a></li>
+                }
+
+                <!-- PACIENTES -->
                 <li>
                     <a class="@(controller == "Paciente" ? "active" : "")"
                        asp-controller="Paciente"
@@ -95,10 +181,11 @@
                     </a>
                 </li>
 
+                <!-- CITAS MÉDICAS -->
                 <li>
                     <a class="@(controller == "Cita" ? "active" : "")"
                        asp-controller="Cita"
-                       asp-action="Index">
+                       asp-action="@(esPaciente ? "SolicitarCita" : "Index")">
 
                         <i class="bi bi-calendar2-week"></i>
                         <span>Citas médicas</span>
@@ -106,21 +193,45 @@
                     </a>
                 </li>
 
-
-                @* HU-CAT-002 - Catálogo de servicios médicos *@
+                
+                <!-- HU-CAT-002 - CATÁLOGO DE SERVICIOS MÉDICOS -->
                 <li>
-                    <a class="@(controller == "ServicioMedico" ? "active" : "")"
+                    <a class="@(controller == "ServicioMedico" && action == "Index" ? "active" : "")"
                        asp-controller="ServicioMedico"
                        asp-action="Index">
 
                         <i class="bi bi-heart-pulse"></i>
                         <span>Servicios médicos</span>
-
                     </a>
                 </li>
 
+                <!-- HU-CAT-004 - ADMINISTRACIÓN DE SERVICIOS MÉDICOS -->
+                @if (esAdministrador)
+                {
+                    <li>
+                        <a class="@(controller == "ServicioMedico" && action == "Administracion" ? "active" : "")"
+                           asp-controller="ServicioMedico"
+                           asp-action="Administracion">
+
+                            <i class="bi bi-gear"></i>
+                            <span>Administrar servicios</span>
+                        </a>
+                    </li>
+                }
+
+
+                <!-- INVENTARIO -->
                 <li class="nav-section">Inventario</li>
 
+                @if (esAdministrador || esMedico)
+                {
+                    <li><a class="@(controller == "Inventario" ? "active" : "")" asp-controller="Inventario" asp-action="Index"><i class="bi bi-box-seam"></i><span>Inventario de insumos</span></a></li>
+                }
+                @if (esAdministrador)
+                {
+                    <li><a class="@(controller == "ConfiguracionGeneral" ? "active" : "")" asp-controller="ConfiguracionGeneral" asp-action="Index"><i class="bi bi-sliders"></i><span>Configuración general</span></a></li>
+                }
+                <!-- EQUIPOS MÉDICOS -->
                 <li>
                     <a class="@(controller == "Equipo" ? "active" : "")"
                        asp-controller="Equipo"
@@ -132,6 +243,7 @@
                     </a>
                 </li>
 
+                <!-- MANTENIMIENTOS -->
                 <li>
                     <a class="@(controller == "Mantenimiento" ? "active" : "")"
                        asp-controller="Mantenimiento"
@@ -145,7 +257,7 @@
 
             </ul>
 
-
+            <!-- CERRAR SESIÓN -->
             <div class="sidebar-footer">
 
                 <a class="btn btn-sm btn-logout w-100"
@@ -161,9 +273,10 @@
 
         </aside>
 
-
+        <!-- ÁREA PRINCIPAL -->
         <div class="main-area">
 
+            <!-- BARRA SUPERIOR -->
             <header class="topbar">
 
                 <p class="topbar-title mb-0">
@@ -184,14 +297,14 @@
 
             </header>
 
-
+            <!-- CONTENIDO DE CADA PÁGINA -->
             <div class="content-wrap">
 
                 @RenderBody()
 
             </div>
 
-
+            <!-- PIE DE PÁGINA -->
             <footer class="app-footer">
 
                 <span>
@@ -204,7 +317,7 @@
 
     </div>
 
-
+    <!-- SCRIPTS -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

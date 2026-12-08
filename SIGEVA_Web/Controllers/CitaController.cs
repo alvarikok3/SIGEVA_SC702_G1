@@ -658,5 +658,156 @@ namespace SIGEVA_Web.Controllers
         }
 
         #endregion
+
+        // HU-CIT-001: Solicitud de citas por pacientes.
+
+        [HttpGet]
+        public IActionResult SolicitarCita()
+        {
+            var token = HttpContext.Session.GetString("Token");
+
+            if (string.IsNullOrWhiteSpace(token))
+                return RedirectToAction("Index", "Login");
+
+            if (HttpContext.Session.GetInt32("IdRol") != 2)
+                return StatusCode(403,
+                    "Esta función es exclusiva de pacientes.");
+
+            using var client = CrearCliente();
+
+            var response = client.GetAsync(
+                _config["Valores:UrlApi"] +
+                "Cita/MedicosDisponiblesSolicitud").Result;
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Index", "Login");
+
+            if (!response.IsSuccessStatusCode)
+                return StatusCode((int)response.StatusCode,
+                    "No se pudo consultar la lista de médicos.");
+
+            ViewBag.MedicosSolicitud = response.Content
+                .ReadFromJsonAsync<List<MedicoSolicitudModel>>().Result
+                ?? new List<MedicoSolicitudModel>();
+
+            return View(new SolicitudCitaPacienteModel
+            {
+                FechaHora = DateTime.Now.AddDays(1).Date.AddHours(9)
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SolicitarCita(SolicitudCitaPacienteModel model)
+        {
+            var token = HttpContext.Session.GetString("Token");
+
+            if (string.IsNullOrWhiteSpace(token))
+                return RedirectToAction("Index", "Login");
+
+            if (HttpContext.Session.GetInt32("IdRol") != 2)
+                return StatusCode(403,
+                    "Esta función es exclusiva de pacientes.");
+
+            // Validar médico y fecha
+            if (model.IdMedico <= 0)
+            {
+                ModelState.AddModelError(
+                    nameof(model.IdMedico),
+                    "Debe seleccionar un médico.");
+            }
+
+            if (model.FechaHora <= DateTime.Now)
+            {
+                ModelState.AddModelError(
+                    nameof(model.FechaHora),
+                    "Debe seleccionar una fecha y hora futuras.");
+            }
+
+            if (ModelState.IsValid)
+            {
+                using var client = CrearCliente();
+
+                var response = client.PostAsJsonAsync(
+                    _config["Valores:UrlApi"] +
+                    "Cita/SolicitarCitaPaciente", model).Result;
+
+                // Cita registrada correctamente
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["MensajeSolicitud"] =
+                        "Cita solicitada correctamente.";
+
+                    return RedirectToAction(nameof(SolicitarCita));
+                }
+
+                // Sesión no autorizada
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    return RedirectToAction("Index", "Login");
+                }
+
+                // Horario ocupado
+                if (response.StatusCode == HttpStatusCode.Conflict)
+                {
+                    var contenido = response.Content
+                        .ReadAsStringAsync().Result;
+
+                    try
+                    {
+                        var conflicto = System.Text.Json.JsonSerializer
+                            .Deserialize<ConflictoCitaModel>(
+                                contenido,
+                                new System.Text.Json.JsonSerializerOptions
+                                {
+                                    PropertyNameCaseInsensitive = true
+                                });
+
+                        ViewBag.ErrorSolicitud = conflicto?.Mensaje
+                            ?? "El horario seleccionado no está disponible.";
+
+                        ViewBag.Alternativas = conflicto?.Alternativas
+                            ?? new List<DateTime>();
+                    }
+                    catch (System.Text.Json.JsonException)
+                    {
+                        ViewBag.ErrorSolicitud =
+                            $"Error HTTP {(int)response.StatusCode}: " +
+                            (string.IsNullOrWhiteSpace(contenido)
+                                ? "El horario no está disponible."
+                                : contenido);
+                    }
+                }
+                else
+                {
+                    // Mostrar el error real de la API
+                    var detalle = response.Content
+                        .ReadAsStringAsync().Result;
+
+                    ViewBag.ErrorSolicitud =
+                        $"Error HTTP {(int)response.StatusCode} " +
+                        $"({response.ReasonPhrase}). " +
+                        (string.IsNullOrWhiteSpace(detalle)
+                            ? "La API no devolvió detalles del error."
+                            : detalle);
+                }
+            }
+
+            // Volver a cargar los médicos para mostrar el formulario
+            using var clientMedicos = CrearCliente();
+
+            var medicosResponse = clientMedicos.GetAsync(
+                _config["Valores:UrlApi"] +
+                "Cita/MedicosDisponiblesSolicitud").Result;
+
+            ViewBag.MedicosSolicitud = medicosResponse.IsSuccessStatusCode
+                ? medicosResponse.Content
+                    .ReadFromJsonAsync<List<MedicoSolicitudModel>>().Result
+                    ?? new List<MedicoSolicitudModel>()
+                : new List<MedicoSolicitudModel>();
+
+            return View(model);
+        }
+
     }
 }

@@ -1,0 +1,166 @@
+﻿@model SIGEVA_Web.Models.SolicitudCitaPacienteModel
+
+@{
+    ViewData["Title"] = "Solicitar cita médica";
+
+    var medicos = ViewBag.MedicosSolicitud
+        as List<SIGEVA_Web.Models.MedicoSolicitudModel>
+        ?? new List<SIGEVA_Web.Models.MedicoSolicitudModel>();
+
+    var alternativas = ViewBag.Alternativas
+        as List<DateTime> ?? new List<DateTime>();
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <h3 class="mb-2">Solicitar cita médica</h3>
+
+            <p class="text-muted">
+                Seleccione el médico, la fecha y la hora
+                en que desea recibir atención.
+            </p>
+
+            @* Mensaje de confirmación *@
+            @if (TempData["MensajeSolicitud"] != null)
+            {
+                <div class="alert alert-success" role="alert">
+                    @TempData["MensajeSolicitud"]
+                </div>
+            }
+
+            @* Errores devueltos por la API *@
+            @if (ViewBag.ErrorSolicitud != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <strong>No se pudo solicitar la cita.</strong>
+                    <div class="mt-1">
+                        @ViewBag.ErrorSolicitud
+                    </div>
+                </div>
+            }
+
+            @* Errores de validación del formulario *@
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <strong>Revise los datos ingresados:</strong>
+
+                    <div asp-validation-summary="All"
+                         class="mt-2 mb-0">
+                    </div>
+                </div>
+            }
+
+            <form asp-controller="Cita"
+                  asp-action="SolicitarCita"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                @* Selección de médico *@
+                <div class="mb-3">
+                    <label asp-for="IdMedico" class="form-label">
+                        Médico
+                    </label>
+
+                    <select asp-for="IdMedico"
+                            class="form-select"
+                            required>
+
+                        <option value="">
+                            Seleccione un médico
+                        </option>
+
+                        @foreach (var medico in medicos)
+                        {
+                            <option value="@medico.IdUsuario">
+                                @medico.Nombre
+                            </option>
+                        }
+                    </select>
+
+                    <span asp-validation-for="IdMedico"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                @* Fecha y hora de la cita *@
+                <div class="mb-3">
+                    <label asp-for="FechaHora" class="form-label">
+                        Fecha y hora
+                    </label>
+
+                    <input asp-for="FechaHora"
+                           type="datetime-local"
+                           class="form-control"
+                           min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"
+                           required />
+
+                    <span asp-validation-for="FechaHora"
+                          class="text-danger">
+                    </span>
+
+                    <small class="text-muted">
+                        Seleccione una fecha y hora futuras.
+                    </small>
+                </div>
+
+                @* Motivo de consulta *@
+                <div class="mb-3">
+                    <label asp-for="Observaciones" class="form-label">
+                        Motivo de la consulta (opcional)
+                    </label>
+
+                    <textarea asp-for="Observaciones"
+                              class="form-control"
+                              rows="3"
+                              maxlength="500"></textarea>
+
+                    <span asp-validation-for="Observaciones"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Solicitar cita
+                </button>
+
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   class="btn btn-secondary ms-2">
+                    Cancelar
+                </a>
+
+            </form>
+
+            @* Horarios alternativos cuando existe conflicto *@
+            @if (alternativas.Any())
+            {
+                <hr />
+
+                <h5>Horarios alternativos disponibles</h5>
+
+                <p class="text-muted">
+                    El horario seleccionado está ocupado.
+                    Puede intentar con alguna de estas opciones:
+                </p>
+
+                <ul class="list-group">
+                    @foreach (var fecha in alternativas)
+                    {
+                        <li class="list-group-item">
+                            @fecha.ToString("dd/MM/yyyy hh:mm tt")
+                        </li>
+                    }
+                </ul>
+            }
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

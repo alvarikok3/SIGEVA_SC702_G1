@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SIGEVA_Web.Models;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace SIGEVA_Web.Controllers
 {
@@ -34,8 +35,27 @@ namespace SIGEVA_Web.Controllers
             return client;
         }
 
+        private string? ObtenerUrlApi()
+        {
+            var urlBase = _config["Valores:UrlApi"];
+
+            if (string.IsNullOrWhiteSpace(urlBase))
+            {
+                return null;
+            }
+
+            return urlBase.TrimEnd('/') + "/";
+        }
+
+        private bool EsAdministrador()
+        {
+            return HttpContext.Session.GetInt32("IdRol") == 1;
+        }
+
+        // ==========================================
         // HU-CAT-002
-        // Consultar, buscar y filtrar servicios médicos.
+        // Consultar, buscar y filtrar servicios médicos
+        // ==========================================
 
         [HttpGet]
         public async Task<IActionResult> Index(
@@ -63,16 +83,15 @@ namespace SIGEVA_Web.Controllers
 
             using var client = CrearCliente();
 
-            var urlBase = _config["Valores:UrlApi"];
+            var urlBase = ObtenerUrlApi();
 
-            if (string.IsNullOrWhiteSpace(urlBase))
+            if (urlBase == null)
             {
                 return StatusCode(
                     500,
                     "No se ha configurado la dirección de la API.");
             }
 
-            // Consultar las categorías disponibles.
             var respuestaCategorias = await client.GetAsync(
                 urlBase + "ServicioMedico/ConsultarCategoriasServicios");
 
@@ -94,7 +113,6 @@ namespace SIGEVA_Web.Controllers
 
             ViewBag.Categorias = categorias;
 
-            // Construir los filtros.
             var parametros = new List<string>();
 
             if (!string.IsNullOrWhiteSpace(busqueda))
@@ -117,7 +135,6 @@ namespace SIGEVA_Web.Controllers
                 urlServicios += "?" + string.Join("&", parametros);
             }
 
-            // Consultar los servicios médicos.
             var respuestaServicios =
                 await client.GetAsync(urlServicios);
 
@@ -137,11 +154,146 @@ namespace SIGEVA_Web.Controllers
                 .ReadFromJsonAsync<List<ServicioMedicoModel>>()
                 ?? new List<ServicioMedicoModel>();
 
-            // Conservar los filtros seleccionados.
             ViewBag.Busqueda = busqueda;
             ViewBag.IdCategoria = idCategoria;
 
             return View(servicios);
+        }
+
+        // ==========================================
+        // HU-CAT-004
+        // Consultar servicios para administración
+        // ==========================================
+
+        [HttpGet]
+        public async Task<IActionResult> Administracion()
+        {
+            var token = HttpContext.Session.GetString("Token");
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return RedirectToAction("Index", "Login");
+            }
+
+            if (!EsAdministrador())
+            {
+                return Forbid();
+            }
+
+            var urlBase = ObtenerUrlApi();
+
+            if (urlBase == null)
+            {
+                return StatusCode(
+                    500,
+                    "No se ha configurado la dirección de la API.");
+            }
+
+            using var client = CrearCliente();
+
+            var respuesta = await client.GetAsync(
+                urlBase + "ServicioMedico/ConsultarServiciosAdministracion");
+
+            if (respuesta.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return RedirectToAction("Index", "Login");
+            }
+
+            if (respuesta.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return Forbid();
+            }
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                return StatusCode(
+                    (int)respuesta.StatusCode,
+                    "No fue posible consultar los servicios para administración.");
+            }
+
+            var servicios = await respuesta.Content
+                .ReadFromJsonAsync<List<ServicioMedicoModel>>()
+                ?? new List<ServicioMedicoModel>();
+
+            return View(servicios);
+        }
+
+        // ==========================================
+        // HU-CAT-004
+        // Actualizar estado y orden de un servicio
+        // ==========================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ActualizarEstadoOrden(
+            int idServicio,
+            bool estado,
+            int orden)
+        {
+            var token = HttpContext.Session.GetString("Token");
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return RedirectToAction("Index", "Login");
+            }
+
+            if (!EsAdministrador())
+            {
+                return Forbid();
+            }
+
+            if (idServicio <= 0 || orden <= 0)
+            {
+                TempData["Error"] =
+                    "Debe seleccionar un servicio y un orden válido.";
+
+                return RedirectToAction(nameof(Administracion));
+            }
+
+            var urlBase = ObtenerUrlApi();
+
+            if (urlBase == null)
+            {
+                return StatusCode(
+                    500,
+                    "No se ha configurado la dirección de la API.");
+            }
+
+            using var client = CrearCliente();
+
+            var datos = new
+            {
+                IdServicio = idServicio,
+                Estado = estado,
+                Orden = orden
+            };
+
+            var respuesta = await client.PutAsJsonAsync(
+                urlBase + "ServicioMedico/ActualizarEstadoOrdenServicio",
+                datos);
+
+            if (respuesta.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return RedirectToAction("Index", "Login");
+            }
+
+            if (respuesta.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return Forbid();
+            }
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                TempData["Error"] =
+                    "No fue posible actualizar el servicio médico.";
+
+                return RedirectToAction(nameof(Administracion));
+            }
+
+            TempData["Exito"] =
+                "El servicio médico se actualizó correctamente.";
+
+            return RedirectToAction(nameof(Administracion));
         }
     }
 }

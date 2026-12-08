@@ -364,3 +364,21 @@ FodyWeavers.xsd
 
 # Documentacion local
 /docs/
+# SIGEVA - Seguridad y archivos locales
+**/AlmacenPrivado/
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.zip
+*.bak
+*.mdf
+*.ldf
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+**/appsettings.Local.json
+**/appsettings.Development.json

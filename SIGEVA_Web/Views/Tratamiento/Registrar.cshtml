@@ -1,0 +1,125 @@
+@model SIGEVA_Web.Models.TratamientoModel
+
+@{
+    ViewData["Title"] = "Registrar tratamiento";
+
+    bool esAdministrador =
+        Context.Session.GetInt32("IdRol") == 1;
+}
+
+<h2>Registrar tratamiento</h2>
+
+<form asp-action="Registrar" method="post">
+
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="All"
+         class="text-danger mb-3">
+    </div>
+
+    @if (esAdministrador)
+    {
+        <div class="mb-3">
+            <label asp-for="IdUsuario"
+                   class="form-label">
+                ID del médico responsable
+            </label>
+
+            <input asp-for="IdUsuario"
+                   type="number"
+                   min="1"
+                   class="form-control"
+                   required />
+
+            <span asp-validation-for="IdUsuario"
+                  class="text-danger">
+            </span>
+
+            <small class="text-muted">
+                Ingrese el ID de un médico activo.
+            </small>
+        </div>
+    }
+
+    <div class="mb-3">
+        <label asp-for="IdPaciente"
+               class="form-label">
+            ID del paciente
+        </label>
+
+        <input asp-for="IdPaciente"
+               type="number"
+               min="1"
+               class="form-control"
+               required />
+
+        <span asp-validation-for="IdPaciente"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="FechaInicio"
+               class="form-label">
+            Fecha de inicio
+        </label>
+
+        <input asp-for="FechaInicio"
+               type="datetime-local"
+               asp-format="{0:yyyy-MM-ddTHH:mm}"
+               class="form-control"
+               required />
+
+        <span asp-validation-for="FechaInicio"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="FechaFin"
+               class="form-label">
+            Fecha de fin (opcional)
+        </label>
+
+        <input asp-for="FechaFin"
+               type="datetime-local"
+               asp-format="{0:yyyy-MM-ddTHH:mm}"
+               class="form-control" />
+
+        <span asp-validation-for="FechaFin"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Descripcion"
+               class="form-label">
+            Descripción del tratamiento
+        </label>
+
+        <textarea asp-for="Descripcion"
+                  class="form-control"
+                  rows="4"
+                  required>
+        </textarea>
+
+        <span asp-validation-for="Descripcion"
+              class="text-danger">
+        </span>
+    </div>
+
+    <button type="submit"
+            class="btn btn-primary">
+        Guardar
+    </button>
+
+    <a asp-action="Index"
+       class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

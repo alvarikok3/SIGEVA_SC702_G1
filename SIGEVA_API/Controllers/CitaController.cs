@@ -1,3 +1,4 @@
+using SIGEVA_API.Services;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -235,6 +236,23 @@ namespace SIGEVA_API.Controllers
                     403,
                     "No se pudo identificar el rol del usuario.");
             }
+            // Registrar citas generales solo desde cuentas administrativas.
+            // El JWT, y no el modelo enviado por el navegador, determina el rol.
+            if (idRolAutenticado != 1)
+                return Forbid();
+
+            // Impedir estados arbitrarios al crear una cita.
+            if (!string.IsNullOrWhiteSpace(model.EstadoCita) &&
+                model.EstadoCita != "Programada")
+                return BadRequest("La cita nueva debe iniciar en estado Programada.");
+            // HU-CFG-002: validar el horario operativo configurado.
+            using (var horarioDb = new SqlConnection(_config.GetConnectionString("DefaultConnection")))
+            {
+                if (!HorarioAtencionValidator.EstaDisponible(horarioDb, model.FechaHora))
+                    return BadRequest("El servicio no está disponible en el día u horario seleccionado.");
+            }
+
+
             using var context = new SqlConnection(
                 _config["ConnectionStrings:DefaultConnection"]);
 
@@ -322,6 +340,13 @@ namespace SIGEVA_API.Controllers
             }
 
             // 4. Conectar con SQL Server.
+            // HU-CFG-002: validar el horario operativo configurado.
+            using (var horarioDb = new SqlConnection(_config.GetConnectionString("DefaultConnection")))
+            {
+                if (!HorarioAtencionValidator.EstaDisponible(horarioDb, model.FechaHora))
+                    return BadRequest("El servicio no está disponible en el día u horario seleccionado.");
+            }
+
             using var context = new SqlConnection(
                 _config["ConnectionStrings:DefaultConnection"]);
 
@@ -664,6 +689,13 @@ namespace SIGEVA_API.Controllers
             // No enviamos EstadoCita: se gestiona por separado.
 
             // 4. Ejecutar el procedimiento almacenado.
+            // HU-CFG-002: validar el horario operativo configurado.
+            using (var horarioDb = new SqlConnection(_config.GetConnectionString("DefaultConnection")))
+            {
+                if (!HorarioAtencionValidator.EstaDisponible(horarioDb, model.FechaHora))
+                    return BadRequest("El servicio no está disponible en el día u horario seleccionado.");
+            }
+
             using var context = new SqlConnection(
                 _config["ConnectionStrings:DefaultConnection"]);
 
@@ -699,5 +731,131 @@ namespace SIGEVA_API.Controllers
 
 
         #endregion
+
+        // HU-CIT-001: Obtener médicos activos para solicitar citas.
+        [Authorize]
+        [HttpGet("MedicosDisponiblesSolicitud")]
+        public IActionResult MedicosDisponiblesSolicitud()
+        {
+            if (User.FindFirst("IdRol")?.Value != "2")
+            {
+                return StatusCode(
+                    403,
+                    "Esta función es exclusiva de pacientes.");
+            }
+
+            using var db = new SqlConnection(
+                _config["ConnectionStrings:DefaultConnection"]);
+
+            var medicos = db.Query<MedicoSolicitudModel>(
+                @"SELECT IdUsuario, Nombre
+                  FROM dbo.Usuarios
+                  WHERE IdRol = 3 AND Estado = 1
+                  ORDER BY Nombre").ToList();
+
+            return Ok(medicos);
+        }
+
+        // HU-CIT-001: Solicitar cita médica como paciente
+        [Authorize]
+        [HttpPost("SolicitarCitaPaciente")]
+        public IActionResult SolicitarCitaPaciente(
+            [FromBody] SolicitudCitaPacienteModel model)
+        {
+            // Solo usuarios con rol de paciente
+            if (User.FindFirst("IdRol")?.Value != "2")
+            {
+                return StatusCode(403,
+                    "Esta función es exclusiva de pacientes.");
+            }
+
+            if (model == null ||
+                model.IdMedico <= 0 ||
+                model.FechaHora <= DateTime.Now)
+            {
+                return BadRequest(
+                    "Debe seleccionar un médico y una fecha futura.");
+            }
+
+            // Obtener el usuario autenticado desde el JWT
+            var idUsuarioTexto =
+                User.FindFirst("IdUsuario")?.Value;
+
+            if (!int.TryParse(idUsuarioTexto, out int idUsuario))
+            {
+                return Unauthorized(
+                    "No se pudo identificar al usuario autenticado.");
+            }
+            // HU-CFG-002: validar el horario operativo configurado.
+            using (var horarioDb = new SqlConnection(_config.GetConnectionString("DefaultConnection")))
+            {
+                if (!HorarioAtencionValidator.EstaDisponible(horarioDb, model.FechaHora))
+                    return BadRequest("El servicio no está disponible en el día u horario seleccionado.");
+            }
+
+
+            using var db = new SqlConnection(
+                _config["ConnectionStrings:DefaultConnection"]);
+
+            // Relacionar usuario y paciente por identificación
+            var idPaciente = db.QueryFirstOrDefault<int?>(
+                @"SELECT P.IdPaciente
+                  FROM dbo.Pacientes P
+                  INNER JOIN dbo.Usuarios U
+                      ON U.Identificacion = P.Identificacion
+                  WHERE U.IdUsuario = @IdUsuario
+                    AND U.Estado = 1
+                    AND P.Estado = 1",
+                new { IdUsuario = idUsuario });
+
+            if (!idPaciente.HasValue)
+            {
+                return BadRequest(
+                    "El usuario no tiene un expediente de paciente activo asociado.");
+            }
+
+            try
+            {
+                var idCita = db.QuerySingle<int>(
+                    "dbo.SolicitarCitaPaciente",
+                    new
+                    {
+                        IdPaciente = idPaciente.Value,
+                        IdMedico = model.IdMedico,
+                        FechaHora = model.FechaHora,
+                        Observaciones = model.Observaciones
+                    },
+                    commandType: System.Data.CommandType.StoredProcedure);
+
+                return Ok(new
+                {
+                    Mensaje = "Cita solicitada correctamente.",
+                    IdCita = idCita
+                });
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex)
+            {
+                if (ex.Number == 51012)
+                {
+                    return Conflict(new
+                    {
+                        Mensaje = "El horario seleccionado ya está ocupado.",
+                        Alternativas = new List<DateTime>()
+                    });
+                }
+
+                if (ex.Number == 51010 ||
+                    ex.Number == 51011 ||
+                    ex.Number == 51013)
+                {
+                    return BadRequest(ex.Message);
+                }
+
+                return StatusCode(500,
+                    "Ocurrió un error al registrar la cita.");
+            }
+        }
+
+
     }
 }

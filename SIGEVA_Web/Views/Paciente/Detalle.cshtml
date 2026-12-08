@@ -1,0 +1,158 @@
+﻿@model SIGEVA_Web.Models.PacienteModel
+
+@{
+    ViewData["Title"] = "Detalle del paciente";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="mb-1">Información del paciente</h4>
+        <p class="text-muted mb-0">
+            Expediente clínico y datos personales
+        </p>
+    </div>
+
+    <a asp-controller="Paciente"
+       asp-action="Index"
+       class="btn btn-sg-outline">
+        <i class="bi bi-arrow-left me-1"></i>
+        Volver al catálogo
+    </a>
+</div>
+
+<div class="sg-card">
+    <div class="card-body">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h5 class="mb-1">@Model.Nombre</h5>
+                <span class="text-muted">
+                    Expediente N.° @Model.IdPaciente
+                </span>
+            </div>
+
+            @if (Model.Estado)
+            {
+                <span class="badge text-bg-success">
+                    Activo
+                </span>
+            }
+            else
+            {
+                <span class="badge text-bg-secondary">
+                    Inactivo
+                </span>
+            }
+        </div>
+
+        <hr />
+
+        <h6 class="fw-semibold mb-3">
+            Información personal
+        </h6>
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Identificación
+                </label>
+                <div class="fw-semibold">
+                    @Model.Identificacion
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Nombre completo
+                </label>
+                <div class="fw-semibold">
+                    @Model.Nombre
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Teléfono
+                </label>
+                <div class="fw-semibold">
+                    @Model.Telefono
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Correo electrónico
+                </label>
+                <div class="fw-semibold">
+                    @Model.Correo
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Fecha de nacimiento
+                </label>
+                <div class="fw-semibold">
+                    @(Model.FechaNacimiento?.ToString("dd/MM/yyyy")
+                        ?? "No registrada")
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Dirección
+                </label>
+                <div class="fw-semibold">
+                    @(string.IsNullOrWhiteSpace(Model.Direccion)
+                        ? "No registrada"
+                        : Model.Direccion)
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Fecha de registro
+                </label>
+                <div class="fw-semibold">
+                    @(Model.FechaRegistro == default
+                        ? "No registrada"
+                        : Model.FechaRegistro.ToString("dd/MM/yyyy"))
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="text-muted small">
+                    Número de expediente
+                </label>
+                <div class="fw-semibold">
+                    @Model.IdPaciente
+                </div>
+            </div>
+
+        </div>
+
+        <hr class="my-4" />
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h6 class="fw-semibold mb-1">
+                    Expediente clínico
+                </h6>
+                <p class="text-muted small mb-0">
+                    Consulte los registros clínicos
+                    asociados al paciente.
+                </p>
+            </div>
+
+            <a asp-controller="HistorialClinico"
+               asp-action="Consultar"
+               asp-route-id="@Model.IdPaciente"
+               class="btn btn-sg">
+                <i class="bi bi-file-medical me-1"></i>
+                Consultar historial clínico
+            </a>
+        </div>
+
+    </div>
+</div>

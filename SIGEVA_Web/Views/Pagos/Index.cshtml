@@ -1,0 +1,649 @@
+﻿@using SIGEVA_Web.Controllers
+@using System.Globalization
+@model List<PagoWebModel>
+
+@{
+    ViewData["Title"] = "Gestión de pagos";
+
+    var pacientes = ViewBag.Pacientes as
+        List<PacientePagoWebModel>
+        ?? new List<PacientePagoWebModel>();
+
+    var cultura = CultureInfo.GetCultureInfo("es-CR");
+
+    var totalPagado = Model
+        .Where(x => x.EstadoPago == "Pagado")
+        .Sum(x => x.Monto);
+
+    var pendientes = Model
+        .Count(x => x.EstadoPago == "Pendiente");
+
+    var anulados = Model
+        .Count(x => x.EstadoPago == "Anulado");
+}
+
+<style>
+    .pagos-page {
+        padding: 10px 0 30px;
+        color: #18334b;
+    }
+
+    .pagos-header {
+        background: linear-gradient(120deg, #102d49, #175b9c);
+        color: white;
+        padding: 30px;
+        border-radius: 18px;
+        margin-bottom: 24px;
+    }
+
+        .pagos-header h2 {
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .pagos-header p {
+            color: #dceaff;
+            margin-bottom: 0;
+        }
+
+    .p-card {
+        background: white;
+        border: 1px solid #e4eaf1;
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 4px 16px rgba(20, 45, 75, .05);
+        height: 100%;
+    }
+
+    .p-stat-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .p-stat-value {
+        font-size: 28px;
+        font-weight: 750;
+        margin-top: 8px;
+    }
+
+    .p-section-title {
+        font-size: 19px;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .p-demo {
+        background: #fff8e7;
+        color: #855c10;
+        border: 1px solid #f2dba4;
+        padding: 16px 20px;
+        border-radius: 12px;
+        margin-bottom: 24px;
+    }
+
+    .p-card label {
+        font-weight: 600;
+        font-size: 13px;
+        margin-bottom: 7px;
+    }
+
+    .p-card .form-control,
+    .p-card .form-select {
+        min-height: 44px;
+        border-radius: 9px;
+        border-color: #dce4ed;
+    }
+
+    .p-button {
+        background: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 9px;
+        padding: 12px 20px;
+        font-weight: 600;
+    }
+
+        .p-button:hover {
+            background: #1d4ed8;
+            color: white;
+        }
+
+    .p-table th {
+        background: #f1f5f9;
+        color: #52657a;
+        font-size: 12px;
+        padding: 14px;
+        white-space: nowrap;
+    }
+
+    .p-table td {
+        padding: 15px 14px;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .p-status {
+        display: inline-block;
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .p-pagado {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .p-pendiente {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .p-anulado {
+        background: #e2e8f0;
+        color: #475569;
+    }
+
+    .p-rechazado {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .p-reference {
+        font-size: 11px;
+        color: #64748b;
+        overflow-wrap: anywhere;
+        min-width: 150px;
+    }
+
+    .p-method {
+        background: #eaf2ff;
+        color: #1e40af;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .p-subtitle {
+        color: #64748b;
+        font-size: 13px;
+    }
+</style>
+
+<div class="pagos-page">
+
+    <div class="pagos-header">
+        <h2>Gestión de pagos electrónicos</h2>
+        <p>
+            Administre las solicitudes de pago,
+            consulte transacciones y controle sus estados.
+        </p>
+    </div>
+
+    <div class="p-demo">
+        <strong>Modo demostración</strong>
+        <div>
+            Las nuevas solicitudes SINPE y tarjeta son
+            simulaciones académicas. No se realizan cobros
+            ni transferencias bancarias reales.
+        </div>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Mensaje"]
+
+            @if (TempData["Referencia"] != null)
+            {
+                <div class="mt-2">
+                    <strong>Referencia:</strong>
+                    @TempData["Referencia"]
+                </div>
+            }
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-warning">
+            @ViewBag.Error
+        </div>
+    }
+
+    <!-- INDICADORES -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-xl-3 col-md-6">
+            <div class="p-card">
+                <div class="p-stat-label">
+                    Total registrado como pagado
+                </div>
+                <div class="p-stat-value text-success">
+                    ₡@totalPagado.ToString("N2", cultura)
+                </div>
+                <div class="p-subtitle">
+                    Según los registros del sistema
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="p-card">
+                <div class="p-stat-label">
+                    Transacciones registradas
+                </div>
+                <div class="p-stat-value text-primary">
+                    @Model.Count
+                </div>
+                <div class="p-subtitle">
+                    Historial disponible
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="p-card">
+                <div class="p-stat-label">
+                    Solicitudes pendientes
+                </div>
+                <div class="p-stat-value text-warning">
+                    @pendientes
+                </div>
+                <div class="p-subtitle">
+                    Pendientes de resolución
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="p-card">
+                <div class="p-stat-label">
+                    Solicitudes anuladas
+                </div>
+                <div class="p-stat-value text-secondary">
+                    @anulados
+                </div>
+                <div class="p-subtitle">
+                    Registros conservados
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- REGISTRO DE PAGOS -->
+
+    <div class="p-card mb-4">
+
+        <h3 class="p-section-title">
+            Nueva solicitud de pago
+        </h3>
+
+        <form asp-controller="Pagos"
+              asp-action="Registrar"
+              method="post">
+
+            <div class="row g-3">
+
+                <div class="col-lg-5">
+
+                    <label for="idPaciente">
+                        Paciente
+                    </label>
+
+                    <select class="form-select"
+                            id="idPaciente"
+                            name="idPaciente"
+                            required>
+
+                        <option value="">
+                            Seleccione un paciente
+                        </option>
+
+                        @foreach (var paciente in pacientes)
+                        {
+                            <option value="@paciente.IdPaciente">
+                                @paciente.Nombre -
+                                @paciente.Identificacion
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="col-lg-3">
+
+                    <label for="monto">
+                        Monto en colones (₡)
+                    </label>
+
+                    <input type="number"
+                           class="form-control"
+                           id="monto"
+                           name="monto"
+                           min="1"
+                           max="9999999999.99"
+                           step="0.01"
+                           placeholder="Ej. 25000"
+                           required />
+
+                </div>
+
+                <div class="col-lg-4">
+
+                    <label for="metodoPago">
+                        Método de pago
+                    </label>
+
+                    <select class="form-select"
+                            id="metodoPago"
+                            name="metodoPago"
+                            required>
+
+                        <option value="">
+                            Seleccione un método
+                        </option>
+
+                        <option value="SINPE">
+                            SINPE Móvil
+                        </option>
+
+                        <option value="Tarjeta">
+                            Tarjeta de crédito o débito
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <div class="mt-4">
+
+                <button type="submit"
+                        class="btn p-button"
+                        disabled="@(pacientes.Count == 0)">
+                    Registrar solicitud de prueba
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- HISTORIAL DE TRANSACCIONES -->
+
+    <div class="p-card">
+
+        <h3 class="p-section-title">
+            Historial de transacciones
+        </h3>
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-lg-6">
+
+                <input type="search"
+                       id="buscarPago"
+                       class="form-control"
+                       placeholder="Buscar paciente, referencia o ID..." />
+
+            </div>
+
+            <div class="col-lg-3">
+
+                <select id="filtroMetodo"
+                        class="form-select">
+
+                    <option value="">
+                        Todos los métodos
+                    </option>
+
+                    <option value="SINPE">SINPE</option>
+                    <option value="Tarjeta">Tarjeta</option>
+                    <option value="Efectivo">Efectivo</option>
+
+                </select>
+
+            </div>
+
+            <div class="col-lg-3">
+
+                <select id="filtroEstado"
+                        class="form-select">
+
+                    <option value="">
+                        Todos los estados
+                    </option>
+
+                    <option value="Pagado">Pagado</option>
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="Anulado">Anulado</option>
+                    <option value="Rechazado">Rechazado</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover p-table">
+
+                <thead>
+
+                    <tr>
+                        <th>ID</th>
+                        <th>Paciente</th>
+                        <th>Monto</th>
+                        <th>Método</th>
+                        <th>Estado</th>
+                        <th>Referencia</th>
+                        <th>Fecha de registro</th>
+                        <th>Acciones</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="tablaPagos">
+
+                    @foreach (var pago in Model
+                        .OrderByDescending(x => x.IdPago))
+                    {
+                        var claseEstado = pago.EstadoPago switch
+                        {
+                            "Pagado" => "p-pagado",
+                            "Pendiente" => "p-pendiente",
+                            "Anulado" => "p-anulado",
+                            "Rechazado" => "p-rechazado",
+                            _ => "p-anulado"
+                        };
+
+                        <tr data-metodo="@pago.MetodoPago"
+                            data-estado="@pago.EstadoPago">
+
+                            <td>
+                                <strong>#@pago.IdPago</strong>
+                            </td>
+
+                            <td>@pago.Paciente</td>
+
+                            <td class="text-nowrap">
+                                <strong>
+                                    ₡@pago.Monto.ToString("N2", cultura)
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="p-method">
+                                    @pago.MetodoPago
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="p-status @claseEstado">
+                                    @pago.EstadoPago
+                                </span>
+                            </td>
+
+                            <td class="p-reference">
+                                @(pago.Referencia ?? "Sin referencia")
+                            </td>
+
+                            <td class="text-nowrap">
+                                @pago.FechaRegistro.ToString("dd/MM/yyyy")
+                                <br />
+                                <small class="text-muted">
+                                    @pago.FechaRegistro.ToString("HH:mm")
+                                </small>
+                            </td>
+
+                            <td>
+
+                                @if (pago.EstadoPago == "Pendiente"
+                                    && pago.Referencia?.StartsWith("DEMO-") == true)
+                                {
+                                    <form asp-controller="Pagos"
+                                          asp-action="Anular"
+                                          method="post"
+                                          onsubmit="return confirm('¿Desea anular esta solicitud de prueba?');">
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@pago.IdPago" />
+
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm">
+                                            Anular
+                                        </button>
+
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        Sin acciones
+                                    </span>
+                                }
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div id="sinPagos"
+             class="text-center text-muted py-4"
+             hidden>
+            No se encontraron transacciones.
+        </div>
+
+        <div class="p-subtitle mt-3">
+            Registros visibles:
+            <strong id="cantidadPagos">@Model.Count</strong>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const buscar = document.querySelector("#buscarPago");
+        const metodo = document.querySelector("#filtroMetodo");
+        const estado = document.querySelector("#filtroEstado");
+        const cantidad = document.querySelector("#cantidadPagos");
+        const sinPagos = document.querySelector("#sinPagos");
+
+        const filas = document.querySelectorAll("#tablaPagos tr");
+
+        if (!(buscar instanceof HTMLInputElement) ||
+            !(metodo instanceof HTMLSelectElement) ||
+            !(estado instanceof HTMLSelectElement) ||
+            !(cantidad instanceof HTMLElement) ||
+            !(sinPagos instanceof HTMLElement)) {
+            return;
+        }
+
+        function filtrarPagos() {
+
+            if (!(buscar instanceof HTMLInputElement) ||
+                !(metodo instanceof HTMLSelectElement) ||
+                !(estado instanceof HTMLSelectElement) ||
+                !(cantidad instanceof HTMLElement) ||
+                !(sinPagos instanceof HTMLElement)) {
+                return;
+            }
+
+            const texto = buscar.value.toLowerCase().trim();
+            const metodoSeleccionado = metodo.value;
+            const estadoSeleccionado = estado.value;
+
+            let visibles = 0;
+
+            filas.forEach(function (fila) {
+
+                if (!(fila instanceof HTMLTableRowElement)) {
+                    return;
+                }
+
+                const contenido =
+                    (fila.textContent || "").toLowerCase();
+
+                const coincideTexto =
+                    contenido.includes(texto);
+
+                const coincideMetodo =
+                    metodoSeleccionado === "" ||
+                    fila.dataset.metodo === metodoSeleccionado;
+
+                const coincideEstado =
+                    estadoSeleccionado === "" ||
+                    fila.dataset.estado === estadoSeleccionado;
+
+                const mostrar =
+                    coincideTexto &&
+                    coincideMetodo &&
+                    coincideEstado;
+
+                fila.hidden = !mostrar;
+
+                if (mostrar) {
+                    visibles++;
+                }
+
+            });
+
+            cantidad.textContent = String(visibles);
+            sinPagos.hidden = visibles !== 0;
+        }
+
+        buscar.addEventListener("input", filtrarPagos);
+        metodo.addEventListener("change", filtrarPagos);
+        estado.addEventListener("change", filtrarPagos);
+
+        filtrarPagos();
+
+    });
+</script>

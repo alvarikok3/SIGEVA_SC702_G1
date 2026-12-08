@@ -284,8 +284,9 @@ namespace SIGEVA_API.Controllers
                 });
             }
 
+            // Contraseña temporal criptográficamente aleatoria (no Random.Shared).
             var contrasenaTemporal =
-                $"SIGEVA{Random.Shared.Next(100000, 999999)}";
+                "Sg!" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12));
 
             var resultado =
                 _usuarioData.RestablecerContrasenaTemporal(
@@ -339,8 +340,7 @@ namespace SIGEVA_API.Controllers
                         "La contraseña fue restablecida, " +
                         "pero no fue posible enviar " +
                         "el correo electrónico.",
-                    detalle = ex.Message,
-                    errorInterno = ex.InnerException?.Message
+                    referencia = "SMTP_NO_DISPONIBLE"
                 });
             }
 

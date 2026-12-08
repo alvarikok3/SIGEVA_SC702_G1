@@ -1,0 +1,102 @@
+﻿@model SIGEVA_Web.Controllers.PromocionEditarModel
+
+@{
+    ViewData["Title"] = "Editar promoción";
+}
+
+<h2>Editar promoción</h2>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All"
+         class="alert alert-danger">
+    </div>
+}
+
+<form asp-controller="Promocion"
+      asp-action="Editar"
+      method="post">
+
+    @Html.AntiForgeryToken()
+
+    <input asp-for="IdPromocion" type="hidden" />
+
+    <div class="mb-3">
+        <label asp-for="Nombre" class="form-label">
+            Nombre de la promoción
+        </label>
+        <input asp-for="Nombre"
+               class="form-control"
+               maxlength="100"
+               required />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Descripcion" class="form-label">
+            Descripción
+        </label>
+        <textarea asp-for="Descripcion"
+                  class="form-control"
+                  maxlength="500"
+                  rows="3"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="TipoDescuento" class="form-label">
+            Tipo de descuento
+        </label>
+        <select asp-for="TipoDescuento"
+                class="form-select"
+                required>
+            <option value="Porcentaje">Porcentaje</option>
+            <option value="Monto">Monto fijo</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ValorDescuento" class="form-label">
+            Valor del descuento
+        </label>
+        <input asp-for="ValorDescuento"
+               type="number"
+               step="0.01"
+               min="0.01"
+               class="form-control"
+               required />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="FechaInicio" class="form-label">
+            Fecha de inicio
+        </label>
+        <input asp-for="FechaInicio"
+               type="datetime-local"
+               asp-format="{0:yyyy-MM-ddTHH:mm}"
+               class="form-control"
+               required />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="FechaFin" class="form-label">
+            Fecha de finalización
+        </label>
+        <input asp-for="FechaFin"
+               type="datetime-local"
+               asp-format="{0:yyyy-MM-ddTHH:mm}"
+               class="form-control"
+               required />
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Guardar cambios
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

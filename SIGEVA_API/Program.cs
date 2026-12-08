@@ -1,4 +1,6 @@
 
+using Microsoft.AspNetCore.Authorization;
+using SIGEVA_API.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -23,7 +25,19 @@ builder.Services.AddScoped<IEquipoData, EquipoData>();
 builder.Services.AddScoped<IMantenimientoData, MantenimientoData>();
 
 // Historial clínico
-builder.Services.AddScoped<IHistorialClinicoData, HistorialClinicoData>();
+builder.Services.AddScoped<
+    IHistorialClinicoData,
+    HistorialClinicoData>();
+
+// Auditoría del sistema
+builder.Services.AddScoped<
+    IAuditoriaData,
+    AuditoriaData>();
+
+// Seguridad exclusiva del módulo de auditoría
+builder.Services.AddScoped<
+    IAuthorizationHandler,
+    AuditoriaAuthorizationHandler>();
 
 // ==========================================
 // Configuración de correo electrónico
@@ -32,7 +46,9 @@ builder.Services.AddScoped<IHistorialClinicoData, HistorialClinicoData>();
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
-builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<
+    IEmailService,
+    EmailService>();
 
 // ==========================================
 // Servicios de seguridad y autenticación
@@ -49,7 +65,8 @@ builder.Services.AddScoped<DobleFactorService>();
 // ==========================================
 
 builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddAuthentication(
+        JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters =
@@ -60,26 +77,55 @@ builder.Services
                 ValidateLifetime = true,
                 ValidateIssuerSigningKey = true,
 
-                ValidIssuer = builder.Configuration["Jwt:Issuer"],
+                ValidIssuer =
+                    builder.Configuration["Jwt:Issuer"],
 
-                ValidAudience = builder.Configuration["Jwt:Audience"],
+                ValidAudience =
+                    builder.Configuration["Jwt:Audience"],
 
-                IssuerSigningKey = new SymmetricSecurityKey(
-                    Encoding.UTF8.GetBytes(
-                        builder.Configuration["Jwt:Key"]!
+                IssuerSigningKey =
+                    new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(
+                            builder.Configuration["Jwt:Key"]!
+                        )
                     )
-                )
             };
     });
 
-// Autorización
-builder.Services.AddAuthorization();
+// ==========================================
+// Configuración de autorización
+// ==========================================
+
+builder.Services.AddAuthorization(options =>
+{
+    // Política existente:
+    // Solo administradores con IdRol = 1
+    options.AddPolicy(
+        "SoloAdministrador",
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+            policy.RequireClaim("IdRol", "1");
+        });
+
+    // Política exclusiva del módulo de auditoría
+    options.AddPolicy(
+        "SoloAuditorPrincipal",
+        policy =>
+        {
+            policy.RequireAuthenticatedUser();
+
+            policy.Requirements.Add(
+                new AuditoriaRequirement());
+        });
+});
 
 // ==========================================
 // Configuración de controladores
 // ==========================================
 
 builder.Services.AddControllers();
+
 builder.Services.AddEndpointsApiExplorer();
 
 // ==========================================
@@ -126,7 +172,7 @@ var app = builder.Build();
 // Middleware de manejo de excepciones
 // ==========================================
 
-// Debe ejecutarse primero
+// Captura y registra errores internos del sistema
 app.UseMiddleware<ErrorHandlingMiddleware>();
 
 // ==========================================
@@ -145,7 +191,21 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Primero se valida el token JWT
 app.UseAuthentication();
+
+// ==========================================
+// HU-CATE-004 - CA-03
+// Auditoría de eliminaciones rechazadas
+// ==========================================
+
+// Registra solicitudes DELETE de categorías
+// que reciben HTTP 401 o 403.
+// No modifica la autorización existente.
+app.UseMiddleware<
+    AuditoriaEliminacionCategoriaMiddleware>();
+
+// Aplica las políticas de autorización
 app.UseAuthorization();
 
 // ==========================================

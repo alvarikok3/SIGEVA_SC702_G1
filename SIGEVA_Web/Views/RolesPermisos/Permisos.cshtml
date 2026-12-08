@@ -1,0 +1,30 @@
+@model SIGEVA_Web.Controllers.RolesPermisosController.PermisosRolVista
+@{ ViewData["Title"] = "Permisos del rol"; }
+<h2>Permisos: @Model.Rol.NombreRol</h2>
+@if (TempData["Mensaje"] != null) { <div class="alert alert-info">@TempData["Mensaje"]</div> }
+<a asp-action="Index" class="btn btn-link mb-3">Volver a roles</a>
+<table class="table table-striped">
+    <thead><tr><th>Permiso</th><th>Descripción</th><th>Estado</th><th>Acción</th></tr></thead>
+    <tbody>
+    @foreach (var permiso in Model.Permisos)
+    {
+        var asignado = Model.Asignados.Contains(permiso.IdPermiso);
+        <tr>
+            <td>@permiso.NombrePermiso</td>
+            <td>@permiso.Descripcion</td>
+            <td>@(asignado ? "Asignado" : "No asignado")</td>
+            <td>
+                <form asp-action="CambiarPermiso" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="idRol" value="@Model.Rol.IdRol" />
+                    <input type="hidden" name="idPermiso" value="@permiso.IdPermiso" />
+                    <input type="hidden" name="asignar" value="@(asignado ? "false" : "true")" />
+                    <button type="submit" class="btn btn-sm @(asignado ? "btn-outline-danger" : "btn-outline-success")" disabled="@(!permiso.Estado && !asignado)">
+                        @(asignado ? "Revocar" : "Asignar")
+                    </button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

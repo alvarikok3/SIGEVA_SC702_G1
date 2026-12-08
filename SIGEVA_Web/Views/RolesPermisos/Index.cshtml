@@ -1,0 +1,28 @@
+@model List<SIGEVA_Web.Controllers.RolesPermisosController.RolVista>
+@{ ViewData["Title"] = "Roles y permisos"; }
+<h2>Administración de roles</h2>
+@if (TempData["Mensaje"] != null) { <div class="alert alert-info">@TempData["Mensaje"]</div> }
+<form asp-action="Guardar" method="post" class="mb-4">
+    @Html.AntiForgeryToken()
+    <label for="nombreRol">Nombre del nuevo rol</label>
+    <input id="nombreRol" name="nombreRol" maxlength="50" required class="form-control" />
+    <input type="hidden" name="estado" value="true" />
+    <button class="btn btn-primary mt-2" type="submit">Crear rol</button>
+</form>
+<table class="table"><thead><tr><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+@foreach (var rol in Model) {
+<tr><td>@rol.NombreRol</td><td>@(rol.Estado ? "Activo" : "Inactivo")</td><td>
+<a asp-action="Permisos" asp-route-idRol="@rol.IdRol" class="btn btn-sm btn-outline-secondary me-2">Permisos</a>
+<form asp-action="Guardar" method="post" class="d-inline-flex gap-2">
+@Html.AntiForgeryToken()
+<input type="hidden" name="idRol" value="@rol.IdRol" />
+<input name="nombreRol" value="@rol.NombreRol" maxlength="50" required aria-label="Nombre del rol" />
+<label><input type="checkbox" name="estado" value="true" @(rol.Estado ? "checked" : "") /> Activo</label>
+<button class="btn btn-sm btn-outline-primary" type="submit">Guardar</button></form>
+@if (rol.IdRol != 1) { <form asp-action="Eliminar" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar rol?');">
+@Html.AntiForgeryToken()<input type="hidden" name="idRol" value="@rol.IdRol" />
+<button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button></form> }
+</td></tr>
+}
+</tbody></table>
+

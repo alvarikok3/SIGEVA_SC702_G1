@@ -1,0 +1,26 @@
+@model SIGEVA_Web.Models.PromocionCrearModel
+@{ ViewData["Title"]="Crear promoción"; }
+<h2>Crear promoción</h2>
+<div asp-validation-summary="All" class="text-danger"></div>
+<form asp-action="Crear" method="post">
+ @Html.AntiForgeryToken()
+ <div class="mb-3"><label asp-for="Nombre"></label><input asp-for="Nombre" class="form-control" /></div>
+ <div class="mb-3"><label asp-for="PorcentajeDescuento"></label><input asp-for="PorcentajeDescuento" type="number" min="0.01" max="100" step="0.01" class="form-control" /></div>
+ <div class="mb-3"><label asp-for="FechaInicio"></label><input asp-for="FechaInicio" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" /></div>
+ <div class="mb-3"><label asp-for="FechaFin"></label><input asp-for="FechaFin" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" /></div>
+ <div class="mb-3"><label for="ids">IDs de productos (separados por comas)</label>
+ <input id="ids" class="form-control" placeholder="1,2,3" />
+ <small class="text-muted">Interfaz provisional: reemplazar por selector múltiple consultando el catálogo real.</small></div>
+ <div id="contenedorIds"></div>
+ <button class="btn btn-primary" type="submit">Guardar promoción</button>
+</form>
+@section Scripts {
+ <partial name="_ValidationScriptsPartial" />
+ <script>
+ document.querySelector('form').addEventListener('submit',function(){
+  const cont=document.getElementById('contenedorIds');cont.innerHTML='';
+  const ids=[...new Set(document.getElementById('ids').value.split(',').map(x=>Number(x.trim())).filter(Number.isInteger).filter(x=>x>0))];
+  ids.forEach(id=>{let e=document.createElement('input');e.type='hidden';e.name='IdProductos';e.value=id;cont.appendChild(e);});
+ });
+ </script>
+}

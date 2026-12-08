@@ -74,6 +74,43 @@ namespace SIGEVA_Web.Controllers
             return View();
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RecuperarAcceso(string correo)
+        {
+            if (string.IsNullOrWhiteSpace(correo) ||
+                !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(correo))
+            {
+                ViewBag.Mensaje = "Ingresá un correo electrónico válido.";
+                ViewBag.Tipo = "danger";
+                return View();
+            }
+
+            using var client = _http.CreateClient();
+            try
+            {
+                var baseUrl = (_config["Valores:UrlApi"] ?? "").TrimEnd('/') + "/";
+                using var respuesta = await client.PostAsJsonAsync(
+                    baseUrl + "Usuario/RecuperarContrasena", new { Correo = correo.Trim() });
+                if (respuesta.IsSuccessStatusCode || respuesta.StatusCode == HttpStatusCode.NotFound)
+                {
+                    ViewBag.Mensaje = "Si el correo está registrado, recibirás instrucciones para recuperar el acceso.";
+                    ViewBag.Tipo = "success";
+                }
+                else
+                {
+                    ViewBag.Mensaje = "No fue posible procesar la solicitud en este momento. Intentá más tarde.";
+                    ViewBag.Tipo = "danger";
+                }
+            }
+            catch (HttpRequestException)
+            {
+                ViewBag.Mensaje = "No se pudo conectar con el servicio. Intentá más tarde.";
+                ViewBag.Tipo = "danger";
+            }
+            return View();
+        }
+
         #endregion
     }
 }

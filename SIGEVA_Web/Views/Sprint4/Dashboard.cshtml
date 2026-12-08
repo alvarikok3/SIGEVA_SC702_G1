@@ -1,0 +1,900 @@
+@model DashboardS4
+@using System.Text.Json
+@using System.Globalization
+@using System.Linq
+
+@{
+    ViewData["Title"] = "Dashboard general";
+
+    var cultura = new CultureInfo("es-CR");
+
+    var dias = new[]
+    {
+        "Lunes", "Martes", "Miércoles",
+        "Jueves", "Viernes", "Sábado", "Domingo"
+    };
+
+    var meses = new[]
+    {
+        "Enero", "Febrero", "Marzo",
+        "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre",
+        "Octubre", "Noviembre", "Diciembre"
+    };
+
+    var patrones = Model.Patrones.ToList();
+
+    var porDia = patrones
+        .Where(x => x.Tipo.StartsWith("Día"))
+        .OrderBy(x => Convert.ToInt32(x.Periodo))
+        .ToList();
+
+    var porHora = patrones
+        .Where(x => x.Tipo == "Hora")
+        .OrderBy(x => Convert.ToInt32(x.Periodo))
+        .ToList();
+
+    var porMes = patrones
+        .Where(x => x.Tipo == "Mes")
+        .OrderBy(x => Convert.ToInt32(x.Periodo))
+        .ToList();
+
+    var mejorDia = porDia
+        .OrderByDescending(x => x.Total)
+        .FirstOrDefault();
+
+    var mejorHora = porHora
+        .OrderByDescending(x => x.Total)
+        .FirstOrDefault();
+
+    var mejorMes = porMes
+        .OrderByDescending(x => x.Total)
+        .FirstOrDefault();
+
+    string NombrePeriodo(string tipo, int periodo)
+    {
+        if (tipo.StartsWith("Día") &&
+            periodo >= 1 && periodo <= 7)
+        {
+            return dias[periodo - 1];
+        }
+
+        if (tipo == "Mes" &&
+            periodo >= 1 && periodo <= 12)
+        {
+            return meses[periodo - 1];
+        }
+
+        if (tipo == "Hora")
+        {
+            return $"{periodo:00}:00";
+        }
+
+        return periodo.ToString();
+    }
+
+    string Moneda(decimal monto)
+    {
+        return "₡" + monto.ToString("N2", cultura);
+    }
+
+    var datosDias = JsonSerializer.Serialize(
+        Enumerable.Range(1, 7)
+            .Select(i => new
+            {
+                etiqueta = dias[i - 1],
+                total = porDia
+                    .Where(x => Convert.ToInt32(x.Periodo) == i)
+                    .Sum(x => x.Total),
+                cantidad = porDia
+                    .Where(x => Convert.ToInt32(x.Periodo) == i)
+                    .Sum(x => x.Cantidad)
+            }));
+
+    var datosHoras = JsonSerializer.Serialize(
+        Enumerable.Range(0, 24)
+            .Select(i => new
+            {
+                etiqueta = $"{i:00}:00",
+                total = porHora
+                    .Where(x => Convert.ToInt32(x.Periodo) == i)
+                    .Sum(x => x.Total)
+            }));
+
+    var datosMeses = JsonSerializer.Serialize(
+        Enumerable.Range(1, 12)
+            .Select(i => new
+            {
+                etiqueta = meses[i - 1],
+                total = porMes
+                    .Where(x => Convert.ToInt32(x.Periodo) == i)
+                    .Sum(x => x.Total)
+            }));
+}
+
+<style>
+    .s4-dashboard {
+        color: #173650;
+    }
+
+    .s4-subtitle {
+        color: #64748b;
+        font-size: .95rem;
+    }
+
+    .s4-card {
+        background: #ffffff;
+        border: 1px solid #dce5ef;
+        border-radius: 16px;
+        padding: 22px;
+        height: 100%;
+        box-shadow: 0 5px 18px rgba(15, 42, 65, .05);
+    }
+
+    .s4-kpi {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 125px;
+    }
+
+    .s4-kpi-label {
+        font-size: .85rem;
+        color: #64748b;
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+
+    .s4-kpi-value {
+        font-size: clamp(1.15rem, 1.8vw, 1.8rem);
+        font-weight: 700;
+        color: #173650;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .s4-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        font-size: 1.4rem;
+    }
+
+    .s4-blue {
+        background: #e5efff;
+        color: #2563eb;
+    }
+
+    .s4-green {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .s4-purple {
+        background: #ede9fe;
+        color: #7c3aed;
+    }
+
+    .s4-orange {
+        background: #fff3dc;
+        color: #b45309;
+    }
+
+    .s4-chart {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .s4-chart-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .s4-insight {
+        background: #f1f6fc;
+        border-left: 4px solid #2563eb;
+        border-radius: 10px;
+        padding: 16px;
+        height: 100%;
+    }
+
+    .s4-insight-label {
+        color: #64748b;
+        font-size: .85rem;
+        margin-bottom: 6px;
+    }
+
+    .s4-insight-value {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #173650;
+    }
+
+    .s4-table thead th {
+        background: #173650;
+        color: white;
+        padding: 14px;
+    }
+
+    .s4-table tbody td {
+        padding: 12px 14px;
+        vertical-align: middle;
+    }
+
+    .s4-section-title {
+        font-weight: 700;
+        font-size: 1.35rem;
+        margin-bottom: 16px;
+    }
+</style>
+
+<div class="container-fluid py-4 s4-dashboard">
+
+    <!-- ENCABEZADO -->
+
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-speedometer2 text-primary"></i>
+            Dashboard general
+        </h2>
+
+        <p class="s4-subtitle mb-0">
+            Indicadores financieros, inventario y análisis
+            de patrones de consumo de Clínica EVA.
+        </p>
+    </div>
+
+    <!-- FILTROS -->
+
+    <div class="s4-card mb-4">
+
+        <form method="get"
+              asp-action="Dashboard"
+              class="row g-3 align-items-end">
+
+            <div class="col-md-4">
+
+                <label class="form-label fw-semibold">
+                    Desde
+                </label>
+
+                <input class="form-control"
+                       type="date"
+                       name="inicio"
+                       value="@ViewBag.Inicio" />
+
+            </div>
+
+            <div class="col-md-4">
+
+                <label class="form-label fw-semibold">
+                    Hasta
+                </label>
+
+                <input class="form-control"
+                       type="date"
+                       name="fin"
+                       value="@ViewBag.Fin" />
+
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    <i class="bi bi-arrow-clockwise"></i>
+                    Actualizar
+
+                </button>
+
+                <a asp-action="Dashboard"
+                   class="btn btn-outline-secondary">
+
+                    Limpiar
+
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- INDICADORES PRINCIPALES -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-sm-6 col-xl-3">
+
+            <div class="s4-card s4-kpi">
+
+                <div>
+                    <div class="s4-kpi-label">
+                        Ventas confirmadas
+                    </div>
+
+                    <h3 class="s4-kpi-value">
+                        @Moneda(Model.Ventas)
+                    </h3>
+                </div>
+
+                <div class="s4-icon s4-green">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+
+            <div class="s4-card s4-kpi">
+
+                <div>
+                    <div class="s4-kpi-label">
+                        Pagos confirmados
+                    </div>
+
+                    <h3 class="s4-kpi-value">
+                        @Model.Pagos
+                    </h3>
+                </div>
+
+                <div class="s4-icon s4-blue">
+                    <i class="bi bi-credit-card"></i>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+
+            <div class="s4-card s4-kpi">
+
+                <div>
+                    <div class="s4-kpi-label">
+                        Ticket promedio
+                    </div>
+
+                    <h3 class="s4-kpi-value">
+                        @Moneda(Model.Ticket)
+                    </h3>
+                </div>
+
+                <div class="s4-icon s4-purple">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+
+            <div class="s4-card s4-kpi">
+
+                <div>
+                    <div class="s4-kpi-label">
+                        Insumos en mínimo
+                    </div>
+
+                    <h3 class="s4-kpi-value">
+                        @Model.StockBajo
+                    </h3>
+                </div>
+
+                <div class="s4-icon s4-orange">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <p class="text-muted small mb-4">
+        Fuente: pagos con estado Pagado y fecha de pago.
+        No equivale a un conteo independiente de pedidos.
+        El indicador de inventario corresponde al estado actual.
+    </p>
+
+    <!-- PATRONES DE CONSUMO -->
+
+    <h3 class="s4-section-title">
+        <i class="bi bi-bar-chart-line text-primary"></i>
+        Patrones de consumo
+    </h3>
+
+    @if (Model.Pagos < 2 || !patrones.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+
+            Datos insuficientes para interpretar patrones
+            de consumo en el período seleccionado.
+        </div>
+    }
+    else
+    {
+        <!-- RESUMEN AUTOMÁTICO -->
+
+        <div class="s4-card mb-4">
+
+            <h5 class="fw-bold mb-3">
+                <i class="bi bi-lightbulb text-warning"></i>
+                Resumen del comportamiento de ventas
+            </h5>
+
+            <div class="row g-3">
+
+                @if (mejorDia != null)
+                {
+                    <div class="col-md-4">
+
+                        <div class="s4-insight">
+
+                            <div class="s4-insight-label">
+                                Día con mayor facturación
+                            </div>
+
+                            <div class="s4-insight-value">
+                                @NombrePeriodo(
+                                    mejorDia.Tipo,
+                                    Convert.ToInt32(mejorDia.Periodo))
+                            </div>
+
+                            <div class="text-success fw-semibold">
+                                @Moneda(mejorDia.Total)
+                            </div>
+
+                            <small class="text-muted">
+                                @mejorDia.Cantidad pagos
+                            </small>
+
+                        </div>
+
+                    </div>
+                }
+
+                @if (mejorHora != null)
+                {
+                    <div class="col-md-4">
+
+                        <div class="s4-insight">
+
+                            <div class="s4-insight-label">
+                                Hora con mayor facturación
+                            </div>
+
+                            <div class="s4-insight-value">
+                                @NombrePeriodo(
+                                    mejorHora.Tipo,
+                                    Convert.ToInt32(mejorHora.Periodo))
+                            </div>
+
+                            <div class="text-success fw-semibold">
+                                @Moneda(mejorHora.Total)
+                            </div>
+
+                            <small class="text-muted">
+                                @mejorHora.Cantidad pagos
+                            </small>
+
+                        </div>
+
+                    </div>
+                }
+
+                @if (mejorMes != null)
+                {
+                    <div class="col-md-4">
+
+                        <div class="s4-insight">
+
+                            <div class="s4-insight-label">
+                                Mes con mayor facturación
+                            </div>
+
+                            <div class="s4-insight-value">
+                                @NombrePeriodo(
+                                    mejorMes.Tipo,
+                                    Convert.ToInt32(mejorMes.Periodo))
+                            </div>
+
+                            <div class="text-success fw-semibold">
+                                @Moneda(mejorMes.Total)
+                            </div>
+
+                            <small class="text-muted">
+                                @mejorMes.Cantidad pagos
+                            </small>
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+
+            <p class="text-muted small mt-3 mb-0">
+                Los resultados describen los registros disponibles
+                y no constituyen predicciones de ventas futuras.
+            </p>
+
+        </div>
+
+        <!-- GRÁFICOS -->
+
+        <div id="errorGraficos"
+             class="alert alert-warning d-none">
+
+            No fue posible cargar la biblioteca de gráficos.
+            Los indicadores y la tabla continúan disponibles.
+
+        </div>
+
+        <div class="row g-4 mb-4">
+
+            <div class="col-lg-8">
+
+                <div class="s4-card">
+
+                    <div class="s4-chart-title">
+                        Ventas por día de la semana
+                    </div>
+
+                    <p class="s4-subtitle">
+                        Distribución de la facturación semanal.
+                    </p>
+
+                    <div class="s4-chart">
+                        <canvas id="graficoDias"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-lg-4">
+
+                <div class="s4-card">
+
+                    <div class="s4-chart-title">
+                        Distribución de pagos
+                    </div>
+
+                    <p class="s4-subtitle">
+                        Cantidad de pagos por día.
+                    </p>
+
+                    <div class="s4-chart">
+                        <canvas id="graficoDistribucion"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-lg-6">
+
+                <div class="s4-card">
+
+                    <div class="s4-chart-title">
+                        Comportamiento por hora
+                    </div>
+
+                    <p class="s4-subtitle">
+                        Facturación según horario de pago.
+                    </p>
+
+                    <div class="s4-chart">
+                        <canvas id="graficoHoras"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-lg-6">
+
+                <div class="s4-card">
+
+                    <div class="s4-chart-title">
+                        Ventas por mes
+                    </div>
+
+                    <p class="s4-subtitle">
+                        Facturación agrupada por mes calendario.
+                    </p>
+
+                    <div class="s4-chart">
+                        <canvas id="graficoMeses"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- TABLA DETALLADA -->
+
+        <div class="s4-card">
+
+            <h5 class="fw-bold mb-3">
+
+                <i class="bi bi-table text-primary"></i>
+                Detalle de patrones de consumo
+
+            </h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped
+                    table-hover s4-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>Agrupación</th>
+                            <th>Período</th>
+                            <th class="text-center">Pagos</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var x in patrones)
+                        {
+                            <tr>
+
+                                <td>
+                                    @(x.Tipo.StartsWith("Día")
+                                        ? "Día de la semana"
+                                        : x.Tipo)
+                                </td>
+
+                                <td>
+                                    @NombrePeriodo(
+                                        x.Tipo,
+                                        Convert.ToInt32(x.Periodo))
+                                </td>
+
+                                <td class="text-center">
+                                    @x.Cantidad
+                                </td>
+
+                                <td class="text-end fw-semibold">
+                                    @Moneda(x.Total)
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+<!-- CHART.JS -->
+@if (Model.Pagos >= 2 && patrones.Any())
+{
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            if (typeof Chart === "undefined") {
+                document.getElementById("errorGraficos")
+                    .classList.remove("d-none");
+                return;
+            }
+
+            const dias = @Html.Raw(datosDias);
+            const horas = @Html.Raw(datosHoras);
+            const meses = @Html.Raw(datosMeses);
+
+            const moneda = new Intl.NumberFormat("es-CR", {
+                style: "currency",
+                currency: "CRC",
+                maximumFractionDigits: 0
+            });
+
+            const colores = [
+                "#2563eb",
+                "#0ea5e9",
+                "#14b8a6",
+                "#22c55e",
+                "#f59e0b",
+                "#8b5cf6",
+                "#64748b"
+            ];
+
+            function opcionesMoneda() {
+                return {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return moneda.format(
+                                        context.parsed.y
+                                    );
+                                }
+                            }
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+
+                            ticks: {
+                                callback: function (value) {
+                                    return moneda.format(value);
+                                }
+                            },
+
+                            grid: {
+                                color: "#e8eef5"
+                            }
+                        },
+
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                };
+            }
+
+            // GRÁFICO DE VENTAS POR DÍA
+
+            new Chart(
+                document.getElementById("graficoDias"),
+                {
+                    type: "bar",
+
+                    data: {
+                        labels: dias.map(x => x.etiqueta),
+
+                        datasets: [{
+                            label: "Ventas",
+                            data: dias.map(x => x.total),
+                            backgroundColor: colores,
+                            borderRadius: 7,
+                            maxBarThickness: 55
+                        }]
+                    },
+
+                    options: opcionesMoneda()
+                }
+            );
+
+            // GRÁFICO CIRCULAR DE PAGOS
+
+            new Chart(
+                document.getElementById("graficoDistribucion"),
+                {
+                    type: "doughnut",
+
+                    data: {
+                        labels: dias.map(x => x.etiqueta),
+
+                        datasets: [{
+                            data: dias.map(x => x.cantidad),
+                            backgroundColor: colores,
+                            borderWidth: 2,
+                            borderColor: "#ffffff"
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: "65%",
+
+                        plugins: {
+                            legend: {
+                                position: "bottom",
+
+                                labels: {
+                                    usePointStyle: true,
+                                    padding: 12,
+                                    boxWidth: 8
+                                }
+                            },
+
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        return context.label +
+                                            ": " +
+                                            context.raw +
+                                            " pagos";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+
+            // GRÁFICO DE VENTAS POR HORA
+
+            new Chart(
+                document.getElementById("graficoHoras"),
+                {
+                    type: "line",
+
+                    data: {
+                        labels: horas.map(x => x.etiqueta),
+
+                        datasets: [{
+                            label: "Ventas por hora",
+                            data: horas.map(x => x.total),
+                            borderColor: "#2563eb",
+                            backgroundColor: "rgba(37,99,235,0.10)",
+                            fill: true,
+                            tension: 0,
+                            pointRadius: 3,
+                            pointHoverRadius: 6,
+                            borderWidth: 3
+                        }]
+                    },
+
+                    options: opcionesMoneda()
+                }
+            );
+
+            // GRÁFICO DE VENTAS MENSUALES
+
+            new Chart(
+                document.getElementById("graficoMeses"),
+                {
+                    type: "bar",
+
+                    data: {
+                        labels: meses.map(x => x.etiqueta),
+
+                        datasets: [{
+                            label: "Ventas mensuales",
+                            data: meses.map(x => x.total),
+                            backgroundColor: "#14b8a6",
+                            borderRadius: 6,
+                            maxBarThickness: 40
+                        }]
+                    },
+
+                    options: opcionesMoneda()
+                }
+            );
+
+        });
+    </script>
+}

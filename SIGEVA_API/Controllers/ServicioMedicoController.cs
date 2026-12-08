@@ -19,10 +19,10 @@ namespace SIGEVA_API.Controllers
             _config = config;
         }
 
+        // ==========================================
         // HU-CAT-002
-        // CA-01: Buscar servicios por nombre o especialidad.
-        // CA-02: Filtrar servicios por categoría.
-        // CA-03: Devolver lista vacía cuando no hay resultados.
+        // Consultar y filtrar servicios médicos
+        // ==========================================
 
         [Authorize]
         [HttpGet("ConsultarCatalogoServicios")]
@@ -30,14 +30,12 @@ namespace SIGEVA_API.Controllers
             [FromQuery] string? busqueda = null,
             [FromQuery] int? idCategoria = null)
         {
-            // Validar la categoría recibida.
             if (idCategoria.HasValue && idCategoria.Value <= 0)
             {
                 return BadRequest(
                     "La categoría seleccionada no es válida.");
             }
 
-            // Limitar la longitud de la búsqueda.
             if (busqueda != null && busqueda.Length > 150)
             {
                 return BadRequest(
@@ -80,8 +78,10 @@ namespace SIGEVA_API.Controllers
             }
         }
 
+        // ==========================================
         // HU-CAT-002
-        // Obtener categorías activas de servicios médicos.
+        // Consultar categorías activas
+        // ==========================================
 
         [Authorize]
         [HttpGet("ConsultarCategoriasServicios")]
@@ -112,6 +112,157 @@ namespace SIGEVA_API.Controllers
                     500,
                     "No fue posible consultar las categorías de servicios.");
             }
+        }
+
+        // ==========================================
+        // HU-CAT-004
+        // Consultar servicios para administración
+        // ==========================================
+
+        [Authorize(Policy = "SoloAdministrador")]
+        [HttpGet("ConsultarServiciosAdministracion")]
+        public IActionResult ConsultarServiciosAdministracion()
+        {
+            try
+            {
+                using var db = new SqlConnection(
+                    _config["ConnectionStrings:DefaultConnection"]);
+
+                var servicios = db.Query<ServicioMedicoModel>(
+                    @"SELECT
+                          S.IdServicio,
+                          S.IdCategoria,
+                          S.Nombre,
+                          S.Descripcion,
+                          S.Estado,
+                          S.Orden,
+                          C.Nombre AS Categoria
+                      FROM dbo.ServiciosMedicos AS S
+                      INNER JOIN dbo.Categorias AS C
+                          ON S.IdCategoria = C.IdCategoria
+                      ORDER BY
+                          S.Orden ASC,
+                          S.IdServicio ASC"
+                ).ToList();
+
+                return Ok(servicios);
+            }
+            catch (SqlException)
+            {
+                return StatusCode(
+                    500,
+                    "No fue posible consultar los servicios para administración.");
+            }
+        }
+
+        // ==========================================
+        // HU-CAT-004
+        // Actualizar estado y orden de un servicio
+        // ==========================================
+
+        [Authorize(Policy = "SoloAdministrador")]
+        [HttpPut("ActualizarEstadoOrdenServicio")]
+        public IActionResult ActualizarEstadoOrdenServicio(
+            [FromBody] ActualizarEstadoOrdenServicioModel modelo)
+        {
+            if (modelo == null)
+            {
+                return BadRequest(new
+                {
+                    Resultado = 0,
+                    Mensaje = "Debe ingresar los datos del servicio."
+                });
+            }
+
+            if (modelo.IdServicio <= 0)
+            {
+                return BadRequest(new
+                {
+                    Resultado = 0,
+                    Mensaje = "Debe seleccionar un servicio válido."
+                });
+            }
+
+            if (!modelo.Estado.HasValue)
+            {
+                return BadRequest(new
+                {
+                    Resultado = 0,
+                    Mensaje = "Debe seleccionar un estado válido."
+                });
+            }
+
+            if (!modelo.Orden.HasValue || modelo.Orden.Value <= 0)
+            {
+                return BadRequest(new
+                {
+                    Resultado = 0,
+                    Mensaje = "El orden debe ser mayor que cero."
+                });
+            }
+
+            var parametros = new DynamicParameters();
+
+            parametros.Add(
+                "@IdServicio",
+                modelo.IdServicio,
+                DbType.Int32);
+
+            parametros.Add(
+                "@Estado",
+                modelo.Estado.Value,
+                DbType.Boolean);
+
+            parametros.Add(
+                "@Orden",
+                modelo.Orden.Value,
+                DbType.Int32);
+
+            try
+            {
+                using var db = new SqlConnection(
+                    _config["ConnectionStrings:DefaultConnection"]);
+
+                var resultado = db.QueryFirstOrDefault<ResultadoServicioModel>(
+                    "dbo.ActualizarEstadoOrdenServicio",
+                    parametros,
+                    commandType: CommandType.StoredProcedure);
+
+                if (resultado == null)
+                {
+                    return StatusCode(500, new
+                    {
+                        Resultado = 0,
+                        Mensaje = "No se recibió respuesta de la base de datos."
+                    });
+                }
+
+                if (resultado.Resultado == 0)
+                {
+                    return BadRequest(resultado);
+                }
+
+                return Ok(resultado);
+            }
+            catch (SqlException)
+            {
+                return StatusCode(500, new
+                {
+                    Resultado = 0,
+                    Mensaje = "No fue posible actualizar el servicio médico."
+                });
+            }
+        }
+
+        // ==========================================
+        // Modelo de respuesta del procedimiento SQL
+        // ==========================================
+
+        public class ResultadoServicioModel
+        {
+            public int Resultado { get; set; }
+
+            public string Mensaje { get; set; } = string.Empty;
         }
     }
 }

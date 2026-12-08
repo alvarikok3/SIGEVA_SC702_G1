@@ -1,0 +1,7 @@
+@model SIGEVA_Web.Models.HorarioAtencionVistaModel
+@{ViewData["Title"]="Horarios de atención";var nombres=new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};}
+<div class="container-fluid py-4"><h2>Horarios de atención</h2><p class="text-muted">Configuración semanal para la disponibilidad de citas médicas.</p>
+@if(TempData["Mensaje"]!=null){<div class="alert alert-success">@TempData["Mensaje"]</div>}
+<div class="card shadow-sm border-0"><div class="card-body"><form method="post" asp-action="Index">@Html.AntiForgeryToken()<div asp-validation-summary="All" class="text-danger"></div><div class="table-responsive"><table class="table table-striped"><thead class="table-dark"><tr><th>Día</th><th>Disponible</th><th>Desde</th><th>Hasta (exclusiva)</th></tr></thead><tbody>
+@for(int i=0;i<Model.Dias.Count;i++){<tr><td>@nombres[Model.Dias[i].DiaSemana-1]<input type="hidden" asp-for="Dias[i].DiaSemana"/></td><td><input type="checkbox" asp-for="Dias[i].Habilitado" class="form-check-input"/></td><td><input asp-for="Dias[i].HoraInicio" type="time" class="form-control" value="@(Model.Dias[i].HoraInicio?.ToString(@"hh\:mm"))"/></td><td><input asp-for="Dias[i].HoraFin" type="time" class="form-control" value="@(Model.Dias[i].HoraFin?.ToString(@"hh\:mm"))"/></td></tr>}
+</tbody></table></div><button type="submit" class="btn btn-primary">Guardar horarios</button></form></div></div></div>

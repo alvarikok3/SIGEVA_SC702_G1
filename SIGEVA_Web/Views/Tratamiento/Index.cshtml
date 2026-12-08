@@ -1,0 +1,19 @@
+@model List<SIGEVA_Web.Models.TratamientoModel>
+@{ ViewData["Title"]="Tratamientos"; }
+<h2>Tratamientos del paciente</h2>
+@if(TempData["Mensaje"]!=null){<div class="alert alert-info">@TempData["Mensaje"]</div>}
+<a asp-action="Registrar" class="btn btn-primary mb-3">Nuevo tratamiento</a>
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+ <div class="col"><input type="number" min="1" name="idPaciente" value="@ViewBag.IdPaciente" placeholder="ID paciente" class="form-control" /></div>
+ <div class="col"><select name="estado" class="form-select"><option value="">Todos los estados</option><option value="Activo" selected="@(ViewBag.Estado == "Activo")">Activo</option><option value="Inactivo" selected="@(ViewBag.Estado == "Inactivo")">Inactivo</option></select></div>
+ <div class="col"><input name="texto" value="@ViewBag.Texto" placeholder="Paciente o descripción" class="form-control" /></div>
+ <div class="col-auto"><button class="btn btn-primary">Buscar</button></div>
+</form>
+@if(Model==null || Model.Count==0){<p>No se encontraron tratamientos con los filtros seleccionados.</p>}
+else {<table class="table"><thead><tr><th>ID</th><th>Paciente</th><th>Médico</th><th>Inicio</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+@foreach(var t in Model){<tr><td>@t.IdTratamiento</td><td>@t.NombrePaciente</td><td>@t.NombreMedico</td><td>@t.FechaInicio.ToString("dd/MM/yyyy")</td><td>@t.Descripcion</td><td>@t.Estado</td><td>
+@if(t.Estado=="Activo"){
+<a asp-action="Editar" asp-route-id="@t.IdTratamiento" class="btn btn-sm btn-outline-primary">Editar</a>
+<form asp-action="Desactivar" method="post" class="d-inline" onsubmit="return confirm('¿Desea desactivar este tratamiento?');">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@t.IdTratamiento"/><button class="btn btn-sm btn-outline-danger">Desactivar</button></form>
+}</td></tr>}
+</tbody></table>}

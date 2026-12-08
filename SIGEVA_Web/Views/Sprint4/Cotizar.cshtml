@@ -1,0 +1,340 @@
+@model List<ZonaS4>
+
+@{
+    ViewData["Title"] = "Cotizar entrega";
+
+    var zona = ViewBag.Cotizacion as ZonaS4;
+
+    var zonasDisponibles = Model
+        .Where(z => z.Estado)
+        .OrderBy(z => z.NombreZona)
+        .ToList();
+
+    var idSeleccionado = zona?.IdZona;
+}
+
+<div class="container-fluid py-3">
+
+    <!-- ENCABEZADO -->
+    <div class="mb-4">
+
+        <h2 class="fw-bold mb-1">
+
+            <i class="bi bi-calculator text-primary me-2"></i>
+
+            Cotizar entrega
+
+        </h2>
+
+        <p class="text-muted mb-0">
+            Consulte el costo de envío según la zona de destino.
+        </p>
+
+    </div>
+
+    <!-- MENSAJES DE ERROR -->
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">
+
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+
+            @ViewBag.Error
+
+        </div>
+    }
+
+    <div class="row g-4">
+
+        <!-- FORMULARIO DE COTIZACIÓN -->
+        <div class="col-lg-7">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+
+                        <i class="bi bi-geo-alt text-primary me-2"></i>
+
+                        Seleccionar destino
+
+                    </h5>
+
+                    <p class="text-muted">
+                        Seleccione una de las zonas disponibles para
+                        consultar la tarifa correspondiente.
+                    </p>
+
+                    @if (zonasDisponibles.Count == 0)
+                    {
+                        <div class="alert alert-warning">
+
+                            <i class="bi bi-exclamation-circle me-2"></i>
+
+                            Actualmente no existen zonas de entrega disponibles.
+
+                        </div>
+                    }
+                    else
+                    {
+                        <form method="get" asp-action="Cotizar">
+
+                            <div class="mb-4">
+
+                                <label class="form-label fw-semibold">
+                                    Zona de entrega
+                                </label>
+
+                                <select name="id"
+                                        class="form-select"
+                                        required>
+
+                                    <option value="">
+                                        Seleccione una zona
+                                    </option>
+
+                                    @foreach (var z in zonasDisponibles)
+                                    {
+                                        <option value="@z.IdZona"
+                                                selected="@(idSeleccionado == z.IdZona)">
+
+                                            @z.NombreZona
+
+                                        </option>
+                                    }
+
+                                </select>
+
+                                <small class="text-muted">
+                                    Solo se muestran zonas activas.
+                                </small>
+
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2">
+
+                                <button type="submit"
+                                        class="btn btn-primary">
+
+                                    <i class="bi bi-calculator me-2"></i>
+
+                                    Calcular costo
+
+                                </button>
+
+                                <a asp-action="Cotizar"
+                                   class="btn btn-outline-secondary">
+
+                                    <i class="bi bi-arrow-clockwise me-1"></i>
+
+                                    Limpiar
+
+                                </a>
+
+                            </div>
+
+                        </form>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RESULTADO DE COTIZACIÓN -->
+        <div class="col-lg-5">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+
+                        <i class="bi bi-receipt text-primary me-2"></i>
+
+                        Resumen de cotización
+
+                    </h5>
+
+                    @if (zona != null)
+                    {
+                        <div class="text-center mb-4">
+
+                            <div class="d-inline-flex bg-success bg-opacity-10 text-success rounded-circle p-4 mb-3">
+
+                                <i class="bi bi-truck fs-1"></i>
+
+                            </div>
+
+                            <div>
+
+                                <span class="badge bg-success rounded-pill">
+
+                                    <i class="bi bi-check-circle me-1"></i>
+
+                                    Entrega disponible
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+
+                            <span class="text-muted">
+                                Zona seleccionada
+                            </span>
+
+                            <strong>@zona.NombreZona</strong>
+
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+
+                            <span class="text-muted">
+                                Tarifa de envío
+                            </span>
+
+                            <strong>
+                                ₡@zona.CostoEntrega.ToString("N2")
+                            </strong>
+
+                        </div>
+
+                        <div class="rounded-3 p-4 text-center"
+                             style="background-color:#edf4ff;">
+
+                            <small class="text-muted">
+                                Costo total de entrega
+                            </small>
+
+                            <h2 class="fw-bold text-primary mt-2 mb-0">
+
+                                ₡@zona.CostoEntrega.ToString("N2")
+
+                            </h2>
+
+                            <small class="text-muted">
+                                Colones costarricenses
+                            </small>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+
+                            <i class="bi bi-box-seam display-4 text-secondary opacity-50"></i>
+
+                            <h6 class="text-muted mt-3">
+                                Sin cotización
+                            </h6>
+
+                            <p class="text-muted mb-0">
+                                Seleccione una zona y presione
+                                Calcular costo para visualizar el resultado.
+                            </p>
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- INFORMACIÓN ADICIONAL -->
+    <div class="card border-0 shadow-sm mt-4">
+
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-3">
+
+                <i class="bi bi-info-circle text-primary me-2"></i>
+
+                Información del servicio
+
+            </h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <i class="bi bi-geo-alt fs-3 text-primary"></i>
+
+                        <div>
+
+                            <strong>Cobertura disponible</strong>
+
+                            <p class="text-muted small mb-0">
+                                @zonasDisponibles.Count zonas activas.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <i class="bi bi-cash-coin fs-3 text-success"></i>
+
+                        <div>
+
+                            <strong>Tarifas configuradas</strong>
+
+                            <p class="text-muted small mb-0">
+                                Costos definidos según la zona.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <i class="bi bi-calculator fs-3 text-primary"></i>
+
+                        <div>
+
+                            <strong>Cotización inmediata</strong>
+
+                            <p class="text-muted small mb-0">
+                                Consulte el costo antes de solicitar una entrega.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <p class="text-muted small mt-3">
+
+        La cotización corresponde únicamente al costo de envío configurado.
+        No incluye productos, servicios médicos ni otros cargos.
+
+    </p>
+
+</div>

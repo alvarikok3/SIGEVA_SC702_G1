@@ -1,0 +1,180 @@
+﻿@model SIGEVA_Web.Controllers.AuditoriaRespuestaWebModel
+
+@{
+    ViewData["Title"] = "Auditoría del sistema";
+
+    var modulo = Context.Request.Query["modulo"].ToString();
+    var fechaInicio = Context.Request.Query["fechaInicio"].ToString();
+    var fechaFin = Context.Request.Query["fechaFin"].ToString();
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Auditoría del sistema</h2>
+            <p class="text-muted mb-0">
+                Consulta y seguimiento de actividades registradas en SIGEVA.
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            @Model.Total registros
+        </span>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+
+            <h5 class="card-title mb-3">Filtros de búsqueda</h5>
+
+            <form asp-controller="Auditoria"
+                  asp-action="Index"
+                  method="get">
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label for="modulo" class="form-label">
+                            Módulo
+                        </label>
+
+                        <select id="modulo"
+                                name="modulo"
+                                class="form-select">
+
+                            <option value="">Todos los módulos</option>
+
+                            @foreach (var opcion in new[]
+                            {
+                                "Citas",
+                                "Historial clínico"
+                            })
+                            {
+                                if (modulo == opcion)
+                                {
+                                    <option value="@opcion" selected>
+                                        @opcion
+                                    </option>
+                                }
+                                else
+                                {
+                                    <option value="@opcion">
+                                        @opcion
+                                    </option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="fechaInicio" class="form-label">
+                            Fecha inicial
+                        </label>
+
+                        <input type="date"
+                               id="fechaInicio"
+                               name="fechaInicio"
+                               value="@fechaInicio"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="fechaFin" class="form-label">
+                            Fecha final
+                        </label>
+
+                        <input type="date"
+                               id="fechaFin"
+                               name="fechaFin"
+                               value="@fechaFin"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end gap-2">
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Filtrar
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="mt-3">
+                    <a asp-controller="Auditoria"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary btn-sm">
+                        Limpiar filtros
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Usuario</th>
+                            <th>Módulo</th>
+                            <th>Acción</th>
+                            <th>Descripción</th>
+                            <th>Registro afectado</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.Registros.Any())
+                        {
+                            foreach (var registro in Model.Registros)
+                            {
+                                <tr>
+                                    <td>@registro.IdAuditoria</td>
+
+                                    <td class="text-nowrap">
+                                        @registro.Fecha.ToString("dd/MM/yyyy HH:mm:ss")
+                                    </td>
+
+                                    <td>
+                                        @(registro.NombreUsuario ?? "No identificado")
+                                    </td>
+
+                                    <td>@registro.Modulo</td>
+
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            @registro.Accion
+                                        </span>
+                                    </td>
+
+                                    <td>@registro.Descripcion</td>
+
+                                    <td>
+                                        @(registro.RegistroAfectado ?? "—")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7"
+                                    class="text-center text-muted py-4">
+                                    No se encontraron registros con los filtros seleccionados.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>

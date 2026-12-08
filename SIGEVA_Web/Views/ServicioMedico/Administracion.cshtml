@@ -1,0 +1,139 @@
+﻿@model List<SIGEVA_Web.Models.ServicioMedicoModel>
+@using Microsoft.AspNetCore.Http
+
+@{
+    ViewData["Title"] = "Administrar servicios médicos";
+    var esAdministrador = Context.Session.GetInt32("IdRol") == 1;
+}
+
+<div class="welcome-banner">
+    <h2>Administración de servicios médicos</h2>
+    <span class="welcome-badge">HU-CAT-004</span>
+</div>
+
+@if (!esAdministrador)
+{
+    <div class="alert alert-danger">
+        No tiene permisos para administrar servicios médicos.
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <a asp-controller="ServicioMedico"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Volver al catálogo
+        </a>
+    </div>
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Exito"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">Estado y orden de los servicios</h5>
+        </div>
+
+        <div class="card-body">
+            <p class="text-muted">
+                Puede activar, desactivar y cambiar el orden de
+                visualización de los servicios médicos.
+            </p>
+
+            @if (Model == null || Model.Count == 0)
+            {
+                <div class="alert alert-info">
+                    No se encontraron servicios médicos.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Servicio médico</th>
+                                <th>Categoría</th>
+                                <th>Estado</th>
+                                <th>Orden</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var servicio in Model)
+                            {
+                                var formularioId = $"servicio-{servicio.IdServicio}";
+
+                                <tr>
+                                    <td>
+                                        <strong>@servicio.Nombre</strong>
+                                    </td>
+
+                                    <td>@servicio.Categoria</td>
+
+                                    <td>
+                                        <select name="estado"
+                                                form="@formularioId"
+                                                class="form-select">
+                                            @if (servicio.Estado)
+                                            {
+                                                <option value="true" selected>Activo</option>
+                                                <option value="false">Inactivo</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="true">Activo</option>
+                                                <option value="false" selected>Inactivo</option>
+                                            }
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <input type="number"
+                                               name="orden"
+                                               form="@formularioId"
+                                               value="@servicio.Orden"
+                                               min="1"
+                                               required
+                                               class="form-control"
+                                               style="max-width:100px;" />
+                                    </td>
+
+                                    <td>
+                                        <form id="@formularioId"
+                                              asp-controller="ServicioMedico"
+                                              asp-action="ActualizarEstadoOrden"
+                                              method="post">
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="idServicio"
+                                                   value="@servicio.IdServicio" />
+
+                                            <button type="submit"
+                                                    class="btn btn-primary btn-sm">
+                                                Guardar
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
